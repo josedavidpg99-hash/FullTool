@@ -1,787 +1,676 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>IMS Tool — Operations</title>
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="stylesheet" href="css/styles.css">
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Encuentra tu doble sonoro</title>
+<meta name="description" content="¿Te salió un doble sonoro en tu resumen de Spotify? Publica sus datos, encuéntralo y conecta. Gratis y hecho por fans.">
+<meta property="og:title" content="¿Quién es tu doble sonoro?">
+<meta property="og:description" content="Publica lo que te salió en tu resumen de Spotify y encuentra a tu doble.">
+<meta property="og:image" content="https://imstool.net/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ff3d7f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231a0b24'/%3E%3Ccircle cx='68' cy='32' r='30' fill='%23ffd23f'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23ffd23f'/%3E%3Ccircle cx='68' cy='32' r='8' fill='%231a0b24'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: juguetón, de fiesta de fin de año, serio con la seguridad
+   IDEA: un tablero de "se busca": cada tarjeta enfrenta tus datos con los de tu doble
+   PICTURE: el tablero de tarjetas dobles, con dos discos y contadores en la cabecera
+   COLOUR and TYPE: rosa intenso, tinta morada profunda, acento amarillo; Unbounded + DM Sans
+   LAYOUT: cabecera con contadores, buscador + botón, pestañas Tablero / Mis conexiones */
+:root{color-scheme:light dark;--bg:light-dark(#fff4f7,#1a0b24);--ink:light-dark(#1a0b24,#fff1f6);--soft:light-dark(#6b4a63,#cdb3c6);--card:light-dark(#ffffff,#26132f);--line:light-dark(#f3c9d7,#3d2147);--pink:#ff3d7f;--yel:#ffd23f;--deep:#1a0b24;--ok:light-dark(#0a7a4a,#5fe0a3)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:clamp(18px,3vw,34px)}
+.brand{font:800 16px Unbounded,sans-serif;color:#fff;text-decoration:none}
+.navbtn{background:#fff;color:var(--deep);border:2px solid var(--deep);padding:0 18px}
+header.band{background:var(--pink);color:#fff;padding-bottom:clamp(70px,8vw,110px);position:relative;overflow:hidden}
+header .discs{position:absolute;right:max(4vw,10px);bottom:70px;width:clamp(140px,24vw,290px)}
+h1{font:800 clamp(30px,5vw,50px)/1.05 Unbounded,sans-serif;margin:0 0 12px;text-wrap:balance;max-width:14ch}
+header p{margin:0;max-width:48ch;font-size:17px}
+.stats{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:20px}
+.stats div{display:flex;flex-direction:column}
+.stats b{font:800 clamp(24px,3.4vw,34px)/1 Unbounded,sans-serif;color:var(--yel)}
+.stats span{font-size:14px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;margin:-46px auto 0;max-width:1240px;padding:0 max(5vw,16px);position:relative}
+.bar input{flex:1 1 260px;height:56px;border-radius:999px;border:2px solid var(--deep);background:var(--card);color:var(--ink);padding:0 22px;font:16px "DM Sans",sans-serif;box-shadow:0 6px 0 var(--deep)}
+.tabs,.filters{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.filters{margin-top:12px}
+.filters select{height:44px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;font:15px "DM Sans",sans-serif}
+.chip{height:44px;padding:0 16px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--deep);color:var(--yel);border-color:var(--deep)}
+.badge{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:999px;background:var(--pink);color:#fff;font-size:12px;margin-left:6px;padding:0 6px}
+button{font:700 16px "DM Sans",sans-serif;cursor:pointer;border-radius:999px;min-height:44px}
+button:disabled{opacity:.55;cursor:default}
+.primary{height:56px;padding:0 26px;background:var(--yel);color:var(--deep);border:2px solid var(--deep);box-shadow:0 6px 0 var(--deep)}
+.primary:active{transform:translateY(3px);box-shadow:0 3px 0 var(--deep)}
+.small{height:44px;box-shadow:0 4px 0 var(--deep);padding:0 18px}
+:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
+.meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;color:var(--soft);font-size:14px;margin:18px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:18px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px;scroll-margin-top:20px}
+.card.match{border-color:var(--pink);box-shadow:0 0 0 4px color-mix(in srgb,var(--pink) 25%,transparent)}
+.card.forme{border-color:var(--yel)}
+.card.focus{outline:4px solid var(--yel);outline-offset:4px}
+.top{display:flex;align-items:center;gap:12px}
+.av{width:52px;height:52px;flex:none;border-radius:50%;display:grid;place-items:center;font:800 20px Unbounded,sans-serif;color:#fff;background:var(--pink)}
+.top b{font-size:18px;line-height:1.2;overflow-wrap:anywhere;flex:1}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.side{border-radius:14px;padding:10px 12px;background:var(--bg)}
+.side.dbl{background:var(--deep);color:#f5f0c8}
+.side h3{margin:0 0 6px;font:600 13px Unbounded,sans-serif}
+.side.dbl h3{color:var(--yel)}
+.side dl{margin:0;display:grid;gap:2px;font-size:14px}
+.side dt{font-size:12px;opacity:.75}.side dd{margin:0 0 4px;font-weight:700;overflow-wrap:anywhere}
+.shot{width:100%;max-height:280px;object-fit:cover;object-position:top;border-radius:14px;border:1px solid var(--line)}
+.note{margin:0;color:var(--soft);font-size:15px}
+.tag{align-self:flex-start;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700;background:var(--yel);color:var(--deep)}
+.tag.p{background:var(--pink);color:#fff}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px dashed var(--line);padding-top:12px;font-size:15px}
+.actions .state{flex:1 1 140px;color:var(--soft);font-size:14px}
+.minor{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;align-items:center}
+.ghost{background:transparent;border:2px solid var(--line);color:var(--ink);padding:0 16px}
+.ghost:hover{border-color:var(--pink)}
+.link{background:none;border:0;color:var(--soft);text-decoration:underline;padding:0 6px;font-weight:500;font-size:14px}
+.empty,.status{grid-column:1/-1;text-align:center;padding:40px 16px;color:var(--soft);border:2px dashed var(--line);border-radius:22px}
+.status{padding:12px;margin-bottom:14px;border-style:solid}
+.list{display:grid;gap:12px;max-width:760px}
+.list h2{font:800 20px Unbounded,sans-serif;margin:18px 0 0}
+.item{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.item .who{flex:1 1 200px}.item .who b{display:block}.item .who small{color:var(--soft)}
+.phone{font:700 18px "DM Sans",sans-serif;white-space:nowrap;color:var(--ok)}
+.wa{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;background:var(--deep);color:var(--yel);font-weight:700;text-decoration:none}
+dialog{border:0;border-radius:24px;padding:0;width:min(640px,94vw);max-height:92vh;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgb(26 11 36/.6)}
+form{display:flex;flex-direction:column;gap:14px;padding:24px}
+form h2{font:800 24px/1.1 Unbounded,sans-serif;margin:0}
+fieldset{border:2px solid var(--line);border-radius:16px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:0}
+fieldset.dbl{border-color:var(--pink)}
+.full{grid-column:1/-1}
+legend{font-weight:700;padding:0 6px}
+label{display:grid;gap:4px;font-size:14px;font-weight:500;align-content:start}
+label input,label textarea,label select{font:16px "DM Sans",sans-serif;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:100%;min-height:44px}
+.two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:6px}
+textarea{resize:vertical;min-height:70px}
+.row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.hint{font-size:13px;color:var(--soft);margin:0}
+.err{color:#d0003f;font-size:14px;margin:0;min-height:1em}
+.ocr{background:var(--bg);border:2px dashed var(--pink);border-radius:16px;padding:12px 14px;display:grid;gap:6px}
+.ocr b{font-size:15px}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:15px}.check input{width:22px;height:22px;min-height:0;margin-top:2px;flex:none;accent-color:var(--pink)}
+.terms{max-height:46vh;overflow:auto;border:2px solid var(--line);border-radius:14px;padding:4px 16px;font-size:15px;background:var(--bg)}
+.terms h3{font:600 15px Unbounded,sans-serif;margin:16px 0 4px}.terms p,.terms ul{margin:0 0 8px}.terms li{margin-bottom:4px}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;height:52px;background:#fff;color:#1f1f1f;border:2px solid #dadce0}
+.or{text-align:center;color:var(--soft);font-size:14px;margin:0}
+.story img{width:100%;max-height:60vh;object-fit:contain;border-radius:14px;background:var(--bg)}
+footer{color:var(--soft);font-size:13px;text-align:center}
+.setup{background:var(--yel);color:var(--deep);padding:12px 16px;text-align:center;font-weight:700}
+@media(max-width:600px){header .discs{display:none}fieldset{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:380px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.card{animation:pop .35s ease both}@keyframes pop{from{opacity:0;transform:translateY(8px)}}}
+</style>
 </head>
 <body>
-
-
-<!-- GUIDE MODAL -->
-<div class="modal-bg" id="guideModal">
-  <div class="modal-box">
-    <div class="modal-head">
-      <div class="modal-title">📖 IMS Tool — Operations Guide</div>
-      <button class="btn btn-outline btn-sm" onclick="closeGuide()" type="button">✕ Close</button>
-    </div>
-
-    <div class="guide-step"><h4>✅ Getting started</h4><p>Open <strong>Shift Tasks</strong>, select the shift, assignment, line status, packaging, special ingredients, and whether a new product is starting. The tool builds a task guide for your shift. Check off each task as you complete it.</p></div>
-    <div class="guide-step"><h4>1. Shift preparation</h4><p>Identify work orders, item, expiration date, and lot number. If the product starts during your shift, activate the order in <strong>Work Order Inspector</strong>. Review which materials and reports you will need.</p></div>
-    <div class="guide-step"><h4>2. Initial inventory and labels</h4><p>Physically count kitchen, special ingredients, and packaging. If you use pouches, compare physical vs. system to find the starting difference. Complete the chocolate adjustment. Prepare labels, get Quality Control approval, and only then apply them. Ask how many kettles production will run, log the kettles, and adjust kitchen by comparing physical vs. system.</p></div>
-    <div class="guide-step"><h4>3. Mid shift</h4><p>With the scrap reported by production, complete the Mid Shift pouch adjustment. For special ingredients, use the SafetyChain scrap and their physical count. When line speed allows, complete chocolate, ingredient, packaging, and other material inventories. Take the 30-minute lunch and catch up on labels and inventories when you return.</p></div>
-    <div class="guide-step"><h4>4. Two hours before the end</h4><p>Target time: <strong>1:00 p.m. Shift 1 · 9:00 p.m. Shift 2 · 5:00 a.m. Shift 3</strong>. Repeat the physical kitchen count, confirm the last kettles, and complete the final kitchen adjustment. Complete the End Shift pouch and special-ingredient adjustments and finish any pending inventories.</p></div>
-    <div class="guide-step"><h4>5. Closeout and handoff</h4><p>Keep pallets/labels up to date. Complete the remaining SafetyChain scrap. Log in <strong>PASOS / Pass Off</strong> all adjustments, movements, scrap, and inventories. Prepare the final report, scan documents, and submit the reports. Send screenshots of the pouch and special-ingredient boxes to the corresponding Teams group.</p></div>
-    <div class="guide-step"><h4>When the line is not running</h4><p>Use the time to complete as many inventories as possible and confirm the line has the correct materials in sufficient quantity.</p></div>
-    <div class="guide-step"><h4>🍫 Chocolate</h4><p>Select line, Running Item, and Chocolate Item. Only ENROBERS AND PIPES and BED default to 100%. Tanks, AD, Decorators, and Morcos are entered manually. Pretzel lets you complete Dark and Milk at the same time in two side-by-side boxes. Enter the system quantity, review physical and adjustment, then save.</p></div>
-    <div class="guide-step"><h4>🥜 Ingredients</h4><p>Select line, template, and Finished Goods Item. Completion represents the completed bags/units and the tool calculates Pounds = Completion × BOM. Physical includes unlabeled pallets, band/enrober, bed, and boxes/totes. Mid + End accumulate for Completion, Scrap, and Production Adjustment; the report shows the individual percentages for Scrap, Production Adjustment, and Total Adjustment.</p></div>
-    <div class="guide-step"><h4>📦 Pouches</h4><p>Select line and item. Complete Mid Shift and the End Shift increment. Completion, Scrap, and Production Adjustment accumulate in the final report, with separate percentages for Scrap, Production Adjustment, and Total Adjustment.</p></div>
-    <div class="guide-step"><h4>🍳 Kitchen and LP</h4><p>Use <strong>Pre-Kitchen Physical Inventory</strong> to log Item, LP, and physical quantity without uploading a file. To compare against the system, upload an IMS or NetSuite Excel/CSV; the expiration date is taken from the file, shown as read-only per item, and Total / Grand Total rows are not imported. Inventory Number is the lot and is not the same as Bin/LP. Colors show the action: red = adjust, green = no adjustment, yellow = verify LP and print label, and orange = verify LP and adjust.</p></div>
-    <div class="guide-step"><h4>🔎 Cycle Count</h4><p>Upload the NetSuite Inventory Balance and review each LP from your phone. Mark Found Correct, Not Found, Different Location, Different Quantity, or Location + Quantity Different. When there is a difference, record the location or quantity actually found. Press Save to add the count to the cumulative history; you can open it and update it later. Download the individual or cumulative report in Word, with summary, exceptions, and full detail.</p></div>
-    <div class="guide-step"><h4>🏷 Hershey Lot Code</h4><p>Select manufacturing, packaging, equipment/die designator, shift, and hour. The tool generates the lot using the official 2026 table. Expiration: move 11 months ahead and use day 30 of the resulting month; if it does not exist, use the last valid day. Example: 7/29/2026 → 6/30/2027. Always verify designator and shift against the order.</p></div>
-    <div class="guide-step"><h4>🗓 Schedule and ✅ Shift Tasks</h4><p>Schedule shows the weekly assignment. Shift Tasks builds the checklist from shift, area, packaging, special ingredient, and line status. Tasks are split into Before the Shift, Start of Shift, During/Mid Shift, and End of Shift. Checking a task immediately adds it to the PASOS draft; unchecking it removes it.</p></div>
-    <div class="guide-step"><h4>🔄 Automatic PASOS Drafts</h4><p>When you save Chocolate, Ingredients, Pouches, Kitchen, or Cycle Count, the tool moves the summary and available details to PASOS. Completed checklist tasks are added too. Review the PASOS draft before saving or downloading it.</p></div>
-    <div class="guide-step"><h4>🧾 PASOS / Pass Off and export</h4><p>The tabs separate Adjustments, Scrap, Movements, Cycle Count, and Completed Tasks. Automatic entries are editable drafts: review them, delete anything wrong, and add manual information when needed. Save stores the Pass Off; Word downloads the report. Reset clears the visible draft, so use it only after handing off the shift.</p></div>
-    <div class="guide-step"><h4>💾 Save, ↺ Reset and Word</h4><p><strong>Save</strong> logs the module and updates PASOS. Saving the same automatic report again replaces its entries to avoid duplicates. <strong>Reset</strong> clears the current module. <strong>Word</strong> downloads the report to send or archive. The draft auto-saves to the IMS account and can be continued from another device.</p></div>
-    <div class="guide-step"><h4>English quick reference</h4><p>Use Shift Tasks as the shift workflow. Confirm work orders, item, expiration and lot; complete initial physical inventories, chocolate, QC-approved labels and kitchen adjustment; complete mid-shift pouch/special-ingredient adjustments; repeat kitchen and final adjustments two hours before shift end; finish SafetyChain scrap, Pass Off, scans, reports and Teams screenshots.</p></div>
+<div class="setup" id="setup" hidden>Falta configurar Supabase: abre index.html y pega tu URL y tu clave en las líneas SUPABASE_URL y SUPABASE_ANON_KEY (ver GUIA.md).</div>
+<header class="band"><div class="wrap">
+  <div class="nav"><a class="brand" href="./">doble sonoro</a><button class="navbtn" id="authBtn" type="button">Entrar</button></div>
+  <svg class="discs" viewBox="0 0 300 190" aria-hidden="true">
+    <circle cx="100" cy="95" r="88" fill="#1a0b24"/><circle cx="100" cy="95" r="60" fill="none" stroke="#3d2147" stroke-width="3"/><circle cx="100" cy="95" r="38" fill="none" stroke="#3d2147" stroke-width="3"/><circle cx="100" cy="95" r="20" fill="#ffd23f"/><circle cx="100" cy="95" r="4" fill="#1a0b24"/>
+    <circle cx="200" cy="95" r="88" fill="#ffd23f"/><circle cx="200" cy="95" r="60" fill="none" stroke="#e6b400" stroke-width="3"/><circle cx="200" cy="95" r="38" fill="none" stroke="#e6b400" stroke-width="3"/><circle cx="200" cy="95" r="20" fill="#1a0b24"/><circle cx="200" cy="95" r="4" fill="#ffd23f"/>
+  </svg>
+  <h1>¿Quién es tu doble sonoro?</h1>
+  <p>Sube la captura de lo que te salió en tu resumen de Spotify, crea tu perfil y encuentra a tu doble. Tu teléfono solo se comparte cuando los dos aceptan conectar.</p>
+  <div class="stats" aria-live="polite">
+    <div><b id="sProfiles">–</b><span>personas buscando</span></div>
+    <div><b id="sPairs">–</b><span>parejas encontradas</span></div>
+    <div><b id="sConn">–</b><span>conexiones hechas</span></div>
   </div>
+</div></header>
+
+<div class="bar">
+  <input id="q" type="search" placeholder="Busca por ciudad, signo, nombre…" aria-label="Buscar">
+  <button class="primary" id="openBtn" type="button">Crear mi perfil</button>
 </div>
 
-<!-- TOP BAR + NAV (reestructurados) -->
-<header class="app-header">
-<div class="topbar">
-  <div class="logo">
-    <div class="logo-hex">IMS</div>
-    <div>
-      <div class="logo-name">IMS Tool</div>
-      <div class="logo-sub">imstool.net · Lindon Operations</div>
-    </div>
+<main class="band" style="padding-top:0"><div class="wrap">
+  <div class="tabs">
+    <button class="chip" id="tBoard" type="button" aria-pressed="true">Tablero</button>
+    <button class="chip" id="tConn" type="button" aria-pressed="false">Mis conexiones<span id="badge"></span></button>
   </div>
-  <div class="topbar-right">
-    <div id="imsCloudStatus" class="ims-cloud-status" hidden>Connecting…</div>
-    <div class="clock-box">
-      <div id="clock">--:--:--</div>
-      <div id="dateLabel">--</div>
+  <section id="vBoard">
+    <div class="filters">
+      <select id="fSign" aria-label="Filtrar por signo"></select>
+      <select id="fAge" aria-label="Filtrar por edad"></select>
+      <button class="chip" id="fMine" type="button" aria-pressed="false" hidden>Solo los que pueden ser mi doble</button>
     </div>
-  </div>
-</div>
-<nav class="nav" aria-label="Primary navigation">
-  <div class="nav-group"><span class="nav-group-label">Summary</span><div class="nav-group-btns" id="navGroupResumen"></div></div>
-  <div class="nav-group"><span class="nav-group-label">Inventory</span><div class="nav-group-btns"><button class="nav-btn active" onclick="switchPanel('chocolate',this)" type="button">🍫 Chocolate <span class="nav-badge" id="nb-choc">0</span></button><button class="nav-btn" onclick="switchPanel('kitchen',this)" type="button">🍳 Kitchen <span class="nav-badge" id="nb-kit">0</span></button><button class="nav-btn" onclick="switchPanel('ingredients',this)" type="button">🥜 Ingredients <span class="nav-badge" id="nb-ing">0</span></button><button class="nav-btn" onclick="switchPanel('pouches',this)" type="button">📦 Pouches <span class="nav-badge" id="nb-pch">0</span></button><button class="nav-btn" onclick="switchPanel('cyclecount',this)" type="button">🔎 Cycle Count <span class="nav-badge" id="nb-cc">0/0</span></button></div></div>
-  <div class="nav-group"><span class="nav-group-label">Production</span><div class="nav-group-btns"><button class="nav-btn" onclick="switchPanel('schedule',this)" type="button">🗓 Schedule <span class="nav-badge">2026</span></button><button class="nav-btn" onclick="switchPanel('pallets',this)" type="button">✅ Shift Tasks <span class="nav-badge" id="nb-pal">0/0</span></button><button class="nav-btn" onclick="switchPanel('hershey',this)" type="button">🏷 Hershey Lot Code <span class="nav-badge">2026</span></button><button class="nav-btn" onclick="switchPanel('passoff',this)" type="button">🧾 Pass Off <span class="nav-badge" id="nb-po">0</span></button><button class="btn btn-green btn-sm" onclick="exportDayWord()" type="button">⬇ Day Word</button></div></div>
-  <div class="nav-group"><span class="nav-group-label">Staff</span><div class="nav-group-btns"><button id="imsUsersButton" class="btn btn-outline btn-sm" type="button" hidden>👥 Users</button><button id="imsAccountButton" class="btn btn-outline btn-sm" type="button" hidden>👤 Account</button></div></div>
-  <div class="nav-group"><span class="nav-group-label">System</span><div class="nav-group-btns"><button class="btn btn-outline btn-sm" onclick="openGuide()" type="button">📖 Guide</button></div></div>
-</nav>
-</header>
-<section class="summary-cards" aria-label="Shift quick summary">
-  <button type="button" class="sum-card" data-panel="chocolate"><span class="sum-card-label">🍫 Chocolate</span><span class="sum-card-val" id="sc-choc">0</span><span class="sum-card-hint">View module</span></button>
-  <button type="button" class="sum-card" data-panel="kitchen"><span class="sum-card-label">🍳 Kitchen</span><span class="sum-card-val" id="sc-kit">0</span><span class="sum-card-hint">View module</span></button>
-  <button type="button" class="sum-card" data-panel="ingredients"><span class="sum-card-label">🥜 Ingredients</span><span class="sum-card-val" id="sc-ing">0</span><span class="sum-card-hint">View module</span></button>
-  <button type="button" class="sum-card" data-panel="pouches"><span class="sum-card-label">📦 Pouches</span><span class="sum-card-val" id="sc-pch">0</span><span class="sum-card-hint">View module</span></button>
-  <button type="button" class="sum-card" data-panel="pallets"><span class="sum-card-label">✅ Shift Tasks</span><span class="sum-card-val" id="sc-pal">0/0</span><span class="sum-card-hint">View module</span></button>
-  <button type="button" class="sum-card" data-panel="cyclecount"><span class="sum-card-label">🔎 Cycle Count</span><span class="sum-card-val" id="sc-cc">0/0</span><span class="sum-card-hint">View module</span></button>
-  <button type="button" class="sum-card" data-panel="passoff"><span class="sum-card-label">🧾 Pass Off</span><span class="sum-card-val" id="sc-po">0</span><span class="sum-card-hint">View module</span></button>
-</section>
+    <div class="meta"><span id="count">Cargando…</span><span id="mine"></span></div>
+    <div id="status" class="status" hidden></div>
+    <div class="grid" id="grid"></div>
+  </section>
+  <section id="vConn" hidden><div class="list" id="conn"></div></section>
+</div></main>
 
+<footer class="band">Página hecha por fans, sin relación con Spotify. Solo para mayores de 18. <button class="link" id="termsLink" type="button">Términos y condiciones</button></footer>
 
-<!-- ══════════════════════ DASHBOARD ══════════════════════ -->
-<div id="panel-dashboard" class="panel content" hidden>
-  <div class="stat-grid">
-    <div class="stat-card gold"><div class="stat-val" id="ds-reports">0</div><div class="stat-lbl">Reports Saved</div></div>
-    <div class="stat-card green"><div class="stat-val" id="ds-adj">0</div><div class="stat-lbl">Adjustments</div></div>
-    <div class="stat-card blue"><div class="stat-val" id="ds-pch">0</div><div class="stat-lbl">Pouch Records</div></div>
-    <div class="stat-card red"><div class="stat-val" id="ds-scrap">0</div><div class="stat-lbl">Scrap Entries</div></div>
-  </div>
-  <div class="card">
-    <div class="card-head">
-      <span class="card-icon">📊</span>
-      <span class="card-title">Saved Reports</span>
-      <div class="row-actions u-m0">
-        <label class="vh" for="dashDate">Date</label><input type="date" id="dashDate" onchange="renderDash()" class="u-wauto">
-        <label class="vh" for="dashBuilding">Building</label><select id="dashBuilding" onchange="renderDash()" class="u-wauto">
-          <option value="">All Buildings</option>
-          <option>L1</option><option>L2</option><option>L3</option>
-        </select>
-        <label class="vh" for="dashShift">Shift</label><select id="dashShift" onchange="renderDash()" class="u-wauto">
-          <option value="">All Shifts</option>
-          <option>Shift 1</option><option>Shift 2</option><option>Shift 3</option>
-        </select>
-        <!-- Day Word moved to the navigation -->
-      </div>
+<!-- Entrar -->
+<dialog id="adlg">
+  <form id="af" novalidate>
+    <h2>Entra o crea tu cuenta</h2>
+    <p class="hint">Es gratis. Usamos tu cuenta solo para que nadie más pueda editar tu perfil.</p>
+    <button type="button" class="gbtn" id="gBtn"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6.1C12.3 13.6 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.4 0-11.7-4.1-13.6-9.8l-7.8 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Continuar con Google</button>
+    <p class="or">o recibe un enlace en tu correo</p>
+    <label>Correo electrónico<input id="email" type="email" autocomplete="email" placeholder="tucorreo@ejemplo.com"></label>
+    <p class="err" id="aerr" role="alert"></p>
+    <div class="row"><button type="button" class="ghost" id="aNo">Cancelar</button><button type="submit" class="primary small" id="aYes">Enviarme el enlace</button></div>
+  </form>
+</dialog>
+
+<!-- Perfil -->
+<dialog id="dlg">
+  <form id="f" novalidate>
+    <h2 id="ftitle">Crea tu perfil</h2>
+    <div class="ocr">
+      <b>1. Sube la captura de tu "doble sonoro"</b>
+      <span class="hint">La leemos y llenamos los datos por ti. Revísalos antes de guardar.</span>
+      <input id="photo" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Captura de tu doble sonoro">
+      <span class="hint" id="ocrMsg" aria-live="polite"></span>
     </div>
-    <div class="card-body" id="dashList">
-      <div class="u-center-block">No reports saved yet. Start filling in the modules.</div>
+    <fieldset class="dbl"><legend>Tu doble sonoro</legend>
+      <label class="full">Está cerca de *<input id="d_city" maxlength="80" placeholder="Santo Domingo, República Dominicana"></label>
+      <label>Edad *<input id="d_age" type="number" min="13" max="99" inputmode="numeric"></label>
+      <label>Signo del zodíaco *<select id="d_sign"></select></label>
+      <label>Suele escuchar *<select id="d_time"></select></label>
+      <label>Se unió a Spotify en *<span class="two"><select id="d_month" aria-label="Mes"></select><input id="d_year" type="number" min="2006" max="2030" placeholder="Año" aria-label="Año"></span></label>
+    </fieldset>
+    <fieldset><legend>Tus datos (para que tu doble te reconozca)</legend>
+      <label class="full">Estás cerca de *<input id="m_city" maxlength="80" placeholder="Orem, Utah, EE. UU."></label>
+      <label>Tu edad *<input id="m_age" type="number" min="18" max="99" inputmode="numeric"></label>
+      <label>Tu signo *<select id="m_sign"></select></label>
+      <label>Sueles escuchar *<select id="m_time"></select></label>
+      <label>Te uniste en *<span class="two"><select id="m_month" aria-label="Mes"></select><input id="m_year" type="number" min="2006" max="2030" placeholder="Año" aria-label="Año"></span></label>
+    </fieldset>
+    <fieldset><legend>Tu cuenta</legend>
+      <label>Tu nombre o apodo *<input id="name" maxlength="60" autocomplete="nickname"></label>
+      <label>Teléfono / WhatsApp *<input id="phone" type="tel" maxlength="24" autocomplete="tel" placeholder="+1 801 555 0123"></label>
+      <p class="hint full">Tu teléfono nunca aparece en el tablero. El servidor solo se lo muestra a quien tenga una conexión aceptada contigo.</p>
+      <label class="full">Mensaje público (opcional)<textarea id="note" maxlength="280" placeholder="Artistas en común, géneros favoritos…"></textarea></label>
+      <label class="check full"><input type="checkbox" id="open" checked> Quiero recibir solicitudes de contacto</label>
+    </fieldset>
+    <p class="err" id="ferr" role="alert"></p>
+    <div class="row">
+      <button type="button" class="ghost" id="delBtn" hidden>Borrar mi perfil</button>
+      <button type="button" class="ghost" id="cancel">Cancelar</button>
+      <button type="submit" class="primary small" id="save">Guardar</button>
     </div>
-  </div>
-  <div class="u-grid14">
-    <div class="card">
-      <div class="card-head"><span class="card-icon">🏆</span><span class="card-title">Performance Ranking — Team Lead Only</span></div>
-      <div class="card-body" id="dashEmployees"><div class="u-ink3">Unlock Team Lead and save reports to see employee totals.</div></div>
+  </form>
+</dialog>
+
+<!-- Términos -->
+<dialog id="tdlg">
+  <form id="tf" novalidate>
+    <h2>Términos y condiciones</h2>
+    <p class="hint">Versión 1 · Léelos antes de crear tu perfil o contactar a alguien.</p>
+    <div class="terms" tabindex="0">
+      <h3>1. Qué es esta página</h3>
+      <p>Es un tablero comunitario, hecho por fans, para que personas que recibieron un "doble sonoro" en su resumen de Spotify puedan encontrarse. No tiene relación con Spotify ni con ninguna empresa, y no es un servicio de citas ni de verificación de identidad.</p>
+      <h3>2. Edad mínima</h3>
+      <p>Solo pueden usarla personas de 18 años o más. Si eres menor de edad, no crees un perfil ni contactes a nadie.</p>
+      <h3>3. Qué información se comparte</h3>
+      <ul>
+        <li>Tu nombre o apodo, tus datos de Spotify, tu mensaje y tu captura son públicos para cualquiera que abra esta página.</li>
+        <li>Tu teléfono no se muestra en el tablero. Solo lo ve la persona con la que tengas una conexión aceptada.</li>
+        <li>Ningún sistema es 100 % seguro. No publiques nada que no quieras que se conozca.</li>
+      </ul>
+      <h3>4. No verificamos a nadie</h3>
+      <p>El administrador no comprueba la identidad, la edad, las intenciones ni los antecedentes de los usuarios. Cualquiera puede escribir información falsa.</p>
+      <h3>5. Tú eres responsable de tus interacciones</h3>
+      <p>Decides tú solo si envías o aceptas una solicitud, si escribes o llamas a alguien y si te reúnes con esa persona. Toda comunicación o encuentro con otros usuarios es bajo tu propio riesgo. El administrador de esta página no es parte de esas conversaciones ni responde por la conducta de ningún usuario, dentro o fuera de la página.</p>
+      <h3>6. Consejos de seguridad</h3>
+      <ul>
+        <li>Habla primero por mensaje y no compartas tu dirección, tu trabajo ni datos bancarios.</li>
+        <li>Nunca envíes dinero ni códigos de verificación a alguien que conociste aquí.</li>
+        <li>Si decides conocer a alguien, hazlo en un lugar público y avisa a una persona de confianza.</li>
+        <li>Si alguien te incomoda, bloquéalo aquí y en tu teléfono, y repórtalo.</li>
+      </ul>
+      <h3>7. Conducta prohibida</h3>
+      <p>No se permite acosar, amenazar, engañar, pedir dinero, vender productos, enviar contenido sexual, publicar datos de otras personas, suplantar a alguien ni contactar a menores de edad. El administrador puede borrar cualquier perfil sin aviso.</p>
+      <h3>8. Limitación de responsabilidad</h3>
+      <p>La página se ofrece "tal como está", sin garantías. En la máxima medida permitida por la ley, el administrador no será responsable por daños, pérdidas, lesiones, estafas, conflictos ni cualquier otro perjuicio que resulte del uso de la página o del contacto con otros usuarios. Al aceptar, liberas al administrador de cualquier reclamo relacionado con la conducta de otros usuarios y aceptas responder tú por el uso que hagas de la página.</p>
+      <h3>9. Emergencias y denuncias</h3>
+      <p>Si estás en peligro, llama al número de emergencias de tu país (911 en EE. UU. y en República Dominicana). Si alguien comete un delito, denúncialo ante las autoridades. El botón "Reportar" solo avisa al administrador para que revise el perfil.</p>
+      <h3>10. Cambios y retiro</h3>
+      <p>Estos términos pueden cambiar, y la página te pedirá aceptarlos de nuevo. Puedes borrar tu perfil cuando quieras desde "Editar mi perfil".</p>
     </div>
-    <div class="card">
-      <div class="card-head"><span class="card-icon">🚨</span><span class="card-title">High Adjustments / Critical Review</span></div>
-      <div class="card-body" id="dashHighAdjustments"><div class="u-ink3">Critical pouch records and large adjustments will show here.</div></div>
-    </div>
-  </div>
-</div>
+    <label class="check"><input type="checkbox" id="tAgree"> Tengo 18 años o más, leí los términos y los acepto.</label>
+    <p class="err" id="terr" role="alert"></p>
+    <div class="row"><button type="button" class="ghost" id="tNo">No acepto</button><button type="submit" class="primary small" id="tYes">Acepto</button></div>
+  </form>
+</dialog>
 
-<!-- ══════════════════════ PUBLIC LEADERBOARD ══════════════════════ -->
-<div id="panel-leaderboard" class="panel content" hidden>
-  <div class="card">
-    <div class="card-head"><span class="card-icon">🏆</span><span class="card-title">IMS Performance Ranking — Visible to Everyone</span></div>
-    <div class="card-body">
-      <div class="help-box"><strong>Healthy competition:</strong> The score rewards kitchen accuracy, good adjustments, completed reports/inventories and checklist completion. It does not reward making a larger adjustment.</div>
-      <div id="publicLeaderboard"><div class="u-ink3">Save reports with the IMS Employee name to build the ranking.</div></div>
-    </div>
-  </div>
-</div>
+<!-- Solicitud -->
+<dialog id="rdlg">
+  <form id="rf" novalidate>
+    <h2 id="rtitle">Enviar solicitud</h2>
+    <label>Mensaje corto (opcional)<textarea id="rmsg" maxlength="200" placeholder="¡Hola! Creo que somos dobles sonoros 🎧"></textarea></label>
+    <p class="hint">Si acepta, los dos podrán ver el teléfono del otro.</p>
+    <p class="err" id="rerr" role="alert"></p>
+    <div class="row"><button type="button" class="ghost" id="rNo">Cancelar</button><button type="submit" class="primary small" id="rYes">Enviar solicitud</button></div>
+  </form>
+</dialog>
 
-<!-- ══════════════════════ DAILY REPORT (TL ONLY) ══════════════════════ -->
-<div id="panel-daily" class="panel content" hidden>
-  <div class="card">
-    <div class="card-head">
-      <span class="card-icon">📋</span>
-      <span class="card-title">Daily Report — Chocolate Adjustment Report</span>
-      <div class="row-actions u-m0">
-        <button class="btn btn-outline btn-sm" onclick="resetDaily()" type="button">↺ Reset</button>
-        <button class="btn btn-gold btn-sm" onclick="saveDaily()" type="button">💾 Save</button>
-        <button class="btn btn-green btn-sm" onclick="exportDailyWord()" type="button">⬇ Word</button>
-      </div>
-    </div>
-    <div class="card-body">
-      <div class="help-box">🔒 Team Lead module — Enter IMS adjustment data for all lines. This report consolidates Sollich 1, 2, 3 and Cycle Count per shift.</div>
-      <div class="g3">
-        <div class="field"><label for="dlDate">Date</label><input type="date" id="dlDate"></div>
-        <div class="field"><label for="dlBuilding">Building</label><select id="dlBuilding"><option>L1</option><option>L2</option><option>L3</option></select></div>
-        <div class="field"><label for="dlTL">Team Lead Name</label><input type="text" id="dlTL" placeholder="Your name"></div>
-      </div>
-      <div class="section-label">Shift 1</div>
-      <div id="dlShift1" class="shift-block" data-shift="1"></div>
-      <div class="section-label">Shift 2</div>
-      <div id="dlShift2" class="shift-block" data-shift="2"></div>
-      <div class="section-label">Shift 3</div>
-      <div id="dlShift3" class="shift-block" data-shift="3"></div>
-      <div class="section-label">Summary by Line</div>
-      <div class="tbl-wrap" id="dlSummaryTable"></div>
-    </div>
-  </div>
-</div>
+<!-- Historia -->
+<dialog id="sdlg">
+  <form id="sf" class="story" novalidate>
+    <h2>Tu tarjeta para Stories</h2>
+    <img id="simg" alt="Imagen para compartir en Stories">
+    <p class="hint">Si no aparece el botón de compartir, mantén presionada la imagen para guardarla.</p>
+    <div class="row"><button type="button" class="ghost" id="sNo">Cerrar</button><button type="button" class="ghost" id="sDl">Descargar</button><button type="button" class="primary small" id="sShare">Compartir</button></div>
+  </form>
+</dialog>
 
-<!-- ══════════════════════ CHOCOLATE ══════════════════════ -->
-<div id="panel-chocolate" class="panel active content">
-  <div class="card">
-    <div class="card-head">
-      <span class="card-icon">🍫</span>
-      <span class="card-title">Chocolate Adjustment — Sollich Lines</span>
-      <div class="row-actions u-m0">
-        <button class="btn btn-outline btn-sm" onclick="resetChoc()" type="button">↺ Reset</button>
-        <button class="btn btn-gold btn-sm" onclick="saveChoc()" type="button">💾 Save</button>
-        <button class="btn btn-green btn-sm" onclick="exportChocWord()" type="button">⬇ Word</button>
-      </div>
-    </div>
-    <div class="card-body">
-      <div class="g4 u-mb12">
-        <div class="field"><label for="chDate">Date</label><input type="date" id="chDate"></div>
-        <div class="field"><label for="chShift">Shift</label><select id="chShift"><option>Shift 1</option><option>Shift 2</option><option>Shift 3</option></select></div>
-        <div class="field"><label for="chEmployee">IMS Employee</label><input type="text" id="chEmployee" placeholder="Employee name"></div>
-        <div class="field"><label for="chLine">Line</label><select id="chLine" onchange="buildChocRows()"><option>Sollich 1</option><option>Sollich 2</option><option>Sollich 3</option><option>Pretzel — Dark + Milk</option></select></div>
-        <div class="field"><label for="chItemSearch">Running Item</label><div class="search-combo"><input type="search" id="chItemSearch" list="chItemList" autocomplete="off" placeholder="Type item or description" oninput="searchableSelectInput('chItemSearch','chItem')" onchange="searchableSelectCommit('chItemSearch','chItem')"><datalist id="chItemList"></datalist><label class="vh" for="chItem">Item</label><select id="chItem" class="search-source-select" onchange="buildChocRows()"></select></div><small class="field-search-note">Search by item number or description</small></div>
-        <div class="field"><label for="chChocItemSearch" id="chChocItemLabel">Chocolate Item</label><div class="search-combo"><input type="search" id="chChocItemSearch" list="chChocItemList" autocomplete="off" placeholder="Type chocolate item" oninput="searchableSelectInput('chChocItemSearch','chChocItem')" onchange="searchableSelectCommit('chChocItemSearch','chChocItem')"><datalist id="chChocItemList"></datalist><label class="vh" for="chChocItem">Chocolate item</label><select id="chChocItem" class="search-source-select"></select></div></div>
-        <div class="field is-hidden" id="chChocItemMilkGroup"><label for="chChocItemMilkSearch">Milk Chocolate Item</label><div class="search-combo"><input type="search" id="chChocItemMilkSearch" list="chChocItemMilkList" autocomplete="off" placeholder="Type milk chocolate item" oninput="searchableSelectInput('chChocItemMilkSearch','chChocItemMilk')" onchange="searchableSelectCommit('chChocItemMilkSearch','chChocItemMilk')"><datalist id="chChocItemMilkList"></datalist><label class="vh" for="chChocItemMilk">Milk chocolate item</label><select id="chChocItemMilk" class="search-source-select"></select></div></div>
-        <div class="field"><label for="chSystem" id="chSystemLabel">Total in System (lbs)</label><input type="number" id="chSystem" placeholder="e.g. 16638" oninput="calcChoc()"></div>
-        <div class="field is-hidden" id="chSystemMilkGroup"><label for="chSystemMilk">Milk Total in System (Pretzel)</label><input type="number" id="chSystemMilk" placeholder="Milk system lbs" oninput="calcChoc()"></div>
-      </div>
-      <div class="help-box"><strong>Important note:</strong> Only <strong>ENROBERS AND PIPES</strong> and <strong>BED</strong> default to <strong>100%</strong>. Tanks / AD / Decorators / Morcos must be entered manually. FG Pallets = pallet count. For <strong>Boxes on the Floor</strong>, enter the box count and edit <strong>lbs per box</strong> when the box is not the standard weight (the edit applies to the current count only).</div>
-      <div class="tbl-wrap" id="chSingleTableWrap">
-        <table id="chTable" class="xl-entry-table">
-          <thead><tr><th>Area / Tank</th><th>Fixed Weight (lbs)</th><th>Physical Input</th><th>Mode</th><th>Total lbs</th></tr></thead>
-          <tbody id="chBody"></tbody>
-          <tfoot><tr class="xl-total-row"><td colspan="4">Total Physical Chocolate</td><td class="mono" id="chFootTotal">0.00</td></tr></tfoot>
-        </table>
-      </div>
-      <div id="chPretzelDual" class="pretzel-dual-grid is-hidden">
-        <div class="pretzel-side-card">
-          <div class="pretzel-side-title dark">Dark Chocolate</div>
-          <div class="tbl-wrap"><table class="xl-entry-table"><thead><tr><th>Area / Tank</th><th>Fixed Weight</th><th>Physical Input</th><th>Mode</th><th>Total lbs</th></tr></thead><tbody id="chDarkBody"></tbody><tfoot><tr class="xl-total-row"><td colspan="4">Total Physical Chocolate</td><td class="mono" id="chDarkFootTotal">0.00</td></tr></tfoot></table></div>
-        </div>
-        <div class="pretzel-side-card">
-          <div class="pretzel-side-title milk">Milk Chocolate</div>
-          <div class="tbl-wrap"><table class="xl-entry-table"><thead><tr><th>Area / Tank</th><th>Fixed Weight</th><th>Physical Input</th><th>Mode</th><th>Total lbs</th></tr></thead><tbody id="chMilkBody"></tbody><tfoot><tr class="xl-total-row"><td colspan="4">Total Physical Chocolate</td><td class="mono" id="chMilkFootTotal">0.00</td></tr></tfoot></table></div>
-        </div>
-      </div>
-      <div class="xl-summary-wrap u-mt12" id="chSummary"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+// ===================== CONFIGURA AQUÍ =====================
+const SUPABASE_URL='https://ootnjawnrxdhckquktqd.supabase.co';       // ej: https://abcdefgh.supabase.co
+const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9vdG5qYXducnhkaGNrcXVrdHFkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyOTY2NzEsImV4cCI6MjExMTg3MjY3MX0.TJ0ot3UYwFN2LGb4v1xrfBpR324D8uVvnG8E0_EjLZ4';     // Supabase > Project Settings > API > anon public
+// ==========================================================
+const TERMS_VER=1;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ,]/g,' ').replace(/\s+/g,' ').trim();
+const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
+const SIGNS=['Aries','Tauro','Géminis','Cáncer','Leo','Virgo','Libra','Escorpio','Sagitario','Capricornio','Acuario','Piscis'];
+const TIMES=['En la mañana','Al mediodía','A la tarde','En la noche','De madrugada'];
+const MONTHS=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const KEYS=['city','age','sign','time','month','year'];
+const opts=(a,ph)=>`<option value="">${ph}</option>`+a.map(x=>`<option>${x}</option>`).join('');
+for(const p of ['d','m']){$('#'+p+'_sign').innerHTML=opts(SIGNS,'Elige…');$('#'+p+'_time').innerHTML=opts(TIMES,'Elige…');$('#'+p+'_month').innerHTML=opts(MONTHS,'Mes')}
+$('#fSign').innerHTML=opts(SIGNS,'Todos los signos');
+$('#fAge').innerHTML=opts(['18-24','25-34','35-44','45+'],'Todas las edades');
 
-      <div class="row-actions u-jcenter-mt14">
-      </div>
+const configured=!SUPABASE_URL.startsWith('PEGA')&&window.supabase;
+const sb=configured?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
+if(!configured)$('#setup').hidden=false;
 
-      <div class="choc-report-box" id="chocPrintable">
-        <div class="choc-report-title">Chocolate Adjustment</div>
-        <div class="choc-report-meta">
-          <div><strong>Date:</strong> <span id="chRptDate">—</span></div>
-          <div><strong>Shift:</strong> <span id="chRptShift">—</span></div>
-          <div><strong>Line:</strong> <span id="chRptLine">—</span></div>
-          <div><strong>Running Item:</strong> <span id="chRptItem">—</span></div>
-          <div><strong>Chocolate:</strong> <span id="chRptChoc">—</span></div>
-        </div>
-        <table class="choc-report-table">
-          <thead>
-            <tr><th>Area / Tank</th><th>Fixed Weight</th><th>Input</th><th>Mode</th><th>Total lbs</th></tr>
-          </thead>
-          <tbody id="chRptBody"></tbody>
-        </table>
-        <div class="choc-report-summary">
-          <div><strong>Total Physical Inventory</strong><span id="chRptTotal">0.00 lbs</span></div>
-          <div><strong>System Qty</strong><span id="chRptSystem">0.00 lbs</span></div>
-          <div><strong>Adjustment Needed</strong><span id="chRptDiff">0.00 lbs</span></div>
-        </div>
-      </div>
+let me=null,isAdmin=false,ready=false,onlyMine=false,view='board',focusId=new URLSearchParams(location.search).get('p');
+let profiles=[],requests=[],blocks=new Set(),priv={},phones={},reportCount={},pendingAfterTerms=null,reqTarget=null,pendingPhoto=null,storyBlob=null;
+const grid=$('#grid');
+const status=msg=>{const s=$('#status');s.hidden=!msg;s.textContent=msg||''};
+const city1=c=>norm(c).split(',')[0].trim();
+const same=(a,b)=>!!(a&&b&&city1(a.city)&&city1(a.city)===city1(b.city)&&String(a.age)===String(b.age)&&a.sign===b.sign&&a.time===b.time&&a.month===b.month&&String(a.year)===String(b.year));
+const cleanSide=x=>{x=obj(x);return Object.fromEntries(KEYS.map(k=>[k,String(x[k]??'')]))};
+const ageIn=(a,r)=>{a=+a;if(!r)return true;if(r==='45+')return a>=45;const[lo,hi]=r.split('-').map(Number);return a>=lo&&a<=hi};
+const nameOf=id=>profiles.find(p=>p.id===id)?.name||'Alguien';
+const myProfile=()=>profiles.find(p=>p.id===me);
+const hasTerms=()=>priv.terms_version===TERMS_VER;
+const visible=()=>profiles.filter(p=>!blocks.has(p.id));
+const reqBetween=(a,b)=>requests.find(r=>r.from_id===a&&r.to_id===b);
+const connectedIds=()=>requests.filter(r=>r.status==='accepted').map(r=>r.from_id===me?r.to_id:r.from_id).filter(id=>!blocks.has(id));
+const incomingPending=()=>requests.filter(r=>r.to_id===me&&r.status==='pending'&&!blocks.has(r.from_id));
+const cardUrl=id=>location.origin+location.pathname+'?p='+encodeURIComponent(id);
+const safeImg=u=>/^https:\/\//.test(u)?u:'';
 
-    </div>
-  </div>
-</div>
+// ===================== DATOS =====================
+async function loadAll(){
+  if(!sb){ready=true;render();return}
+  const [{data:ps,error},st]=await Promise.all([
+    sb.from('profiles').select('*').order('created_at',{ascending:false}).limit(2000),
+    sb.rpc('stats')
+  ]);
+  if(error){status('No se pudo cargar el tablero. Intenta recargar.')}
+  profiles=(ps||[]).map(x=>({id:x.id,name:String(x.name||''),note:String(x.note||''),open:x.open!==false,photo:String(x.photo_url||''),me:cleanSide(x.me),dbl:cleanSide(x.dbl)}));
+  if(st&&st.data){$('#sProfiles').textContent=st.data.perfiles??profiles.length;$('#sConn').textContent=st.data.conexiones??0}
+  if(me)await loadMine();
+  ready=true;render();
+  if(focusId){const el=document.querySelector(`.card[data-id="${CSS.escape(focusId)}"]`);if(el){el.classList.add('focus');el.scrollIntoView({behavior:'smooth',block:'center'})}focusId=null}
+}
+async function loadMine(){
+  const [r,b,p,a]=await Promise.all([
+    sb.from('requests').select('*'),
+    sb.from('blocks').select('blocked'),
+    sb.from('private_info').select('*').eq('user_id',me).maybeSingle(),
+    sb.from('admins').select('user_id').eq('user_id',me).maybeSingle()
+  ]);
+  requests=r.data||[];blocks=new Set((b.data||[]).map(x=>x.blocked));priv=p.data||{};isAdmin=!!a.data;
+  const ids=connectedIds();phones={};
+  if(ids.length){const {data}=await sb.from('private_info').select('user_id,phone').in('user_id',ids);for(const x of data||[])phones[x.user_id]=String(x.phone||'')}
+  reportCount={};
+  if(isAdmin){const {data}=await sb.from('reports').select('reported');for(const x of data||[])reportCount[x.reported]=(reportCount[x.reported]||0)+1}
+}
 
+// ===================== RENDER =====================
+function sideHtml(s,title,cls){
+  return `<div class="side ${cls}"><h3>${title}</h3><dl>
+    <dt>Cerca de</dt><dd>${esc(s.city)}</dd>
+    <dt>Edad · Signo</dt><dd>${esc(s.age)} · ${esc(s.sign)}</dd>
+    <dt>Escucha</dt><dd>${esc(s.time)}</dd>
+    <dt>Se unió</dt><dd>${esc(s.month)} ${esc(s.year)}</dd></dl></div>`;
+}
+function cardAction(p){
+  if(p.id===me)return `<span class="state">Esta es tu tarjeta</span><button class="ghost" data-act="story" type="button">Para Stories</button><button class="ghost" data-act="edit" type="button">Editar</button>`;
+  const out=reqBetween(me,p.id),inc=reqBetween(p.id,me);
+  if(out?.status==='accepted'||inc?.status==='accepted')return `<span class="state">✓ Están conectados</span><button class="ghost" data-act="conn" type="button">Ver teléfono</button>`;
+  if(inc?.status==='pending')return `<span class="state">Te envió una solicitud</span><button class="primary small" data-act="conn" type="button">Responder</button>`;
+  if(out)return `<span class="state">Solicitud enviada · esperando respuesta</span>`;
+  if(!p.open)return `<span class="state">No está recibiendo solicitudes</span>`;
+  return `<span class="state"></span><button class="primary small" data-act="req" type="button">Quiero conectar</button>`;
+}
+function pairsCount(){
+  let n=0;const v=profiles;
+  for(let i=0;i<v.length;i++)for(let j=i+1;j<v.length;j++)if(same(v[i].me,v[j].dbl)&&same(v[j].me,v[i].dbl))n++;
+  return n;
+}
+function renderBoard(){
+  const mp=myProfile();
+  const q=norm($('#q').value),fs=$('#fSign').value,fa=$('#fAge').value;
+  const all=visible();
+  const list=all.filter(p=>{
+    if(q&&![p.name,p.me.city,p.dbl.city,p.me.sign,p.dbl.sign,p.note].some(v=>norm(v).includes(q)))return false;
+    if(fs&&p.me.sign!==fs&&p.dbl.sign!==fs)return false;
+    if(fa&&!ageIn(p.me.age,fa)&&!ageIn(p.dbl.age,fa))return false;
+    if(onlyMine&&mp&&p.id!==me&&!same(p.me,mp.dbl))return false;
+    return true;
+  });
+  $('#count').textContent=ready?`${all.length} ${all.length===1?'perfil':'perfiles'}${list.length!==all.length?` · ${list.length} con estos filtros`:''}`:'Cargando…';
+  $('#mine').textContent=mp?(mp.open?'Recibes solicitudes':'Tienes las solicitudes apagadas'):'';
+  $('#fMine').hidden=!mp;
+  if(!ready){grid.innerHTML='';return}
+  if(!list.length){grid.innerHTML=`<div class="empty">${all.length?'Nadie coincide todavía. Vuelve pronto: tu doble puede publicar en cualquier momento.':'Aún no hay nadie. ¡Sé la primera persona en publicar su doble sonoro!'}</div>`;return}
+  grid.innerHTML=list.map(p=>{
+    const pair=profiles.some(o=>o.id!==p.id&&same(o.me,p.dbl)&&same(p.me,o.dbl));
+    const forMe=mp&&p.id!==me&&same(p.me,mp.dbl);
+    const img=safeImg(p.photo);
+    return `<article class="card${pair?' match':forMe?' forme':''}" data-id="${esc(p.id)}">
+      ${pair?'<span class="tag p">¡Se encontraron! Son dobles el uno del otro</span>':forMe?'<span class="tag">Puede ser tu doble sonoro</span>':''}
+      <div class="top"><div class="av">${esc((p.name.trim()[0]||'?').toUpperCase())}</div><b>${esc(p.name)}</b><button class="link" data-act="share" type="button">Compartir</button></div>
+      <div class="cols">${sideHtml(p.me,'Yo','')}${sideHtml(p.dbl,'Mi doble sonoro','dbl')}</div>
+      ${img?`<img class="shot" alt="Captura del doble sonoro" loading="lazy" src="${esc(img)}">`:''}
+      ${p.note?`<p class="note">${esc(p.note)}</p>`:''}
+      <div class="actions">${cardAction(p)}</div>
+      ${p.id!==me?`<div class="minor">${isAdmin?`<span class="hint">${reportCount[p.id]||0} reporte(s)</span><button class="link" data-act="remove" type="button">Borrar (admin)</button>`:''}<button class="link" data-act="block" type="button">Bloquear</button><button class="link" data-act="report" type="button">Reportar</button></div>`:''}
+    </article>`}).join('');
+}
+function phoneRow(phone){
+  const d=phone.replace(/\D/g,'');
+  return `<span class="phone">${esc(phone)}</span>${d?`<a class="wa" href="https://wa.me/${d}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="ghost" data-copy="${esc(phone)}" type="button">Copiar</button>`;
+}
+function renderConn(){
+  const box=$('#conn');
+  if(!me){box.innerHTML='<p class="empty">Entra con tu cuenta para ver tus conexiones.</p>';return}
+  const pend=incomingPending(),conns=connectedIds();
+  const waiting=requests.filter(r=>r.from_id===me&&r.status==='pending'&&!blocks.has(r.to_id));
+  let h='<h2>Solicitudes para ti</h2>';
+  h+=pend.length?pend.map(r=>`<div class="item"><div class="who"><b>${esc(nameOf(r.from_id))}</b><small>${r.msg?`"${esc(r.msg)}"`:'Quiere conectar contigo'}</small></div><button class="ghost" data-act="no" data-rid="${r.id}" type="button">Rechazar</button><button class="primary small" data-act="ok" data-rid="${r.id}" type="button">Aceptar</button></div>`).join(''):'<p class="hint">No tienes solicitudes nuevas.</p>';
+  h+='<h2>Conectados</h2>';
+  h+=conns.length?conns.map(id=>{const ph=phones[id]||'';return `<div class="item" data-id="${esc(id)}"><div class="who"><b>${esc(nameOf(id))}</b><small>${ph?'Su teléfono:':'Todavía no ha agregado su teléfono'}</small></div>${ph?phoneRow(ph):''}<button class="link" data-act="block" type="button">Bloquear</button></div>`}).join(''):'<p class="hint">Aún no tienes conexiones.</p>';
+  h+='<h2>Enviadas</h2>';
+  h+=waiting.length?waiting.map(r=>`<div class="item"><div class="who"><b>${esc(nameOf(r.to_id))}</b><small>Esperando respuesta</small></div><button class="link" data-act="cancelreq" data-rid="${r.id}" type="button">Cancelar</button></div>`).join(''):'<p class="hint">No tienes solicitudes pendientes.</p>';
+  if(blocks.size)h+=`<h2>Bloqueados</h2>`+[...blocks].map(id=>`<div class="item" data-id="${esc(id)}"><div class="who"><b>${esc(nameOf(id))}</b></div><button class="ghost" data-act="unblock" type="button">Desbloquear</button></div>`).join('');
+  box.innerHTML=h;
+}
+function render(){
+  $('#authBtn').textContent=me?'Salir':'Entrar';
+  $('#openBtn').textContent=myProfile()?'Editar mi perfil':'Crear mi perfil';
+  $('#sPairs').textContent=ready?pairsCount():'–';
+  if($('#sProfiles').textContent==='–'&&ready)$('#sProfiles').textContent=profiles.length;
+  const n=me?incomingPending().length:0;
+  $('#badge').innerHTML=n?`<span class="badge">${n}</span>`:'';
+  $('#vBoard').hidden=view!=='board';$('#vConn').hidden=view!=='conn';
+  $('#tBoard').setAttribute('aria-pressed',view==='board');$('#tConn').setAttribute('aria-pressed',view==='conn');
+  if(view==='board')renderBoard();else renderConn();
+}
 
-<!-- ══════════════════════ KITCHEN LP VERIFICATION ══════════════════════ -->
-<div id="panel-kitchen" class="panel content">
-  <div class="card">
-    <div class="card-head">
-      <span class="card-icon">🍳</span>
-      <span class="card-title">Kitchen — Inventory LP Verification</span>
-      <div class="row-actions u-m0">
-        <button class="btn btn-outline btn-sm" onclick="resetKitchen()" type="button">↺ Reset</button>
-        <button class="btn btn-green btn-sm" onclick="exportKitchenWord()" type="button">⬇ Word</button>
-        <button class="btn btn-gold btn-sm" onclick="saveKitchen()" type="button">💾 Save</button>
-      </div>
-    </div>
-    <div class="card-body">
-      <div class="help-box">
-        <strong>Kitchen Logic — Exact Adjustment:</strong> Upload Excel/CSV from IMS/NetSuite. The tool reads Item, Description, Inventory Number (from the "Lot Number" column — this is different from Bin/LP), LP Number, Expiration Date and the RAW System Qty from Excel.
-        Enter the exact Physical Qty. The tool calculates <strong>EXACT ADJUSTMENT TO ENTER = Physical Qty − System Qty</strong> without rounding, then independently verifies <strong>System Qty + Adjustment = Physical Qty</strong>. Only use the adjustment when Expected Final shows ✓ EXACT. Every item keeps its own expiration date. Total / Grand Total rows are ignored.
-      </div>
+// ===================== CUENTA =====================
+$('#authBtn').addEventListener('click',async()=>{
+  if(me){await sb.auth.signOut();return}
+  if(!sb){status('La página aún no está configurada.');return}
+  $('#aerr').textContent='';$('#adlg').showModal();
+});
+$('#aNo').addEventListener('click',()=>$('#adlg').close());
+$('#gBtn').addEventListener('click',async()=>{
+  const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});
+  if(error)$('#aerr').textContent='No se pudo abrir Google. Intenta con tu correo.';
+});
+$('#af').addEventListener('submit',async e=>{
+  e.preventDefault();const email=$('#email').value.trim();
+  if(!/^\S+@\S+\.\S+$/.test(email)){$('#aerr').textContent='Escribe un correo válido.';return}
+  $('#aYes').disabled=true;
+  const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
+  $('#aYes').disabled=false;
+  $('#aerr').textContent=error?'No se pudo enviar el enlace. Intenta de nuevo en un minuto.':'¡Listo! Revisa tu correo y abre el enlace en este mismo teléfono o computadora.';
+});
+if(sb)sb.auth.onAuthStateChange((_ev,session)=>{
+  const id=session?.user?.id||null;
+  if(id===me)return;
+  me=id;if(!me){requests=[];blocks=new Set();priv={};phones={};isAdmin=false}
+  if($('#adlg').open)$('#adlg').close();
+  loadAll();
+});
 
-      <div class="g4">
-        <div class="field"><label for="kitArea">Kitchen / Area</label><input id="kitArea" placeholder="LESL2 Kitchen"></div>
-        <div class="field"><label for="kitShift">Shift</label><input id="kitShift" placeholder="Start / End Shift"></div>
-        <div class="field"><label for="kitDate">Date</label><input id="kitDate" readonly></div>
-        <div class="field"><label for="kitPreparedBy">Prepared By</label><input id="kitPreparedBy" placeholder="Name"></div>
-      </div>
+function guard(next){
+  if(!sb){status('La página aún no está configurada.');return false}
+  if(!me){$('#aerr').textContent='';$('#adlg').showModal();return false}
+  if(!hasTerms()){pendingAfterTerms=next;openTerms();return false}
+  return true;
+}
+function openTerms(){$('#tAgree').checked=hasTerms();$('#terr').textContent='';$('#tdlg').showModal()}
+$('#termsLink').addEventListener('click',openTerms);
+$('#tNo').addEventListener('click',()=>{pendingAfterTerms=null;$('#tdlg').close()});
+$('#tf').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(!$('#tAgree').checked){$('#terr').textContent='Marca la casilla para aceptar.';return}
+  if(!me){$('#tdlg').close();return}
+  const row={user_id:me,phone:priv.phone||'',terms_version:TERMS_VER,terms_at:new Date().toISOString()};
+  const {error}=await sb.from('private_info').upsert(row);
+  if(error){$('#terr').textContent='No se pudo guardar tu aceptación. Inténtalo de nuevo.';return}
+  priv=row;$('#tdlg').close();const n=pendingAfterTerms;pendingAfterTerms=null;if(n)n();
+});
 
-      <div class="card u-blue-box">
-        <div class="card-head u-bluebg">
-          <span class="card-icon">📝</span>
-          <span class="card-title">Pre-Kitchen — Physical Inventory (No File Required)</span>
-          <button class="btn btn-outline btn-sm no-print" onclick="clearPreKitchen()" type="button">Clear Pre-Kitchen</button>
-        </div>
-        <div class="card-body">
-          <div class="help-box"><strong>Physical count only:</strong> Enter the Item, LP and Physical Qty directly. Use this before receiving the NetSuite/IMS file. Rows are saved automatically on this device.</div>
-          <div class="g4 no-print">
-            <div class="field"><label for="preKitItem">Item</label><input id="preKitItem" autocomplete="off" placeholder="Enter item manually"></div>
-            <div class="field"><label for="preKitLP">LP</label><input id="preKitLP" placeholder="R..." onkeydown="if(event.key==='Enter')addPreKitchenRow()"></div>
-            <div class="field"><label for="preKitQty">Physical Qty</label><input id="preKitQty" type="number" step="any" inputmode="decimal" placeholder="0" onkeydown="if(event.key==='Enter')addPreKitchenRow()"></div>
-            <div class="field"><label for="preKitNotes">Notes (Optional)</label><input id="preKitNotes" placeholder="Location or condition" onkeydown="if(event.key==='Enter')addPreKitchenRow()"></div>
-          </div>
-          <div class="row-actions no-print u-mt0"><button class="btn btn-blue" onclick="addPreKitchenRow()" type="button">＋ Add Physical Count</button></div>
-          <div class="tbl-wrap is-hidden u-mt12" id="preKitWrap">
-            <table>
-              <thead><tr><th>#</th><th>Item</th><th>LP</th><th>Physical Qty</th><th>Notes</th><th class="no-print">Action</th></tr></thead>
-              <tbody id="preKitBody"></tbody>
-            </table>
-          </div>
-          <div id="preKitSummary" class="kit-summary is-hidden"></div>
-        </div>
-      </div>
+// ===================== LEER LA CAPTURA (OCR) =====================
+const SIGN_MAP={aries:'Aries',tauro:'Tauro',taurus:'Tauro',geminis:'Géminis',gemini:'Géminis',cancer:'Cáncer',leo:'Leo',virgo:'Virgo',libra:'Libra',escorpio:'Escorpio',escorpion:'Escorpio',scorpio:'Escorpio',sagitario:'Sagitario',sagittarius:'Sagitario',capricornio:'Capricornio',capricorn:'Capricornio',acuario:'Acuario',aquarius:'Acuario',piscis:'Piscis',pisces:'Piscis'};
+const MONTH_MAP={enero:0,january:0,febrero:1,february:1,marzo:2,march:2,abril:3,april:3,mayo:4,may:4,junio:5,june:5,julio:6,july:6,agosto:7,august:7,septiembre:8,setiembre:8,september:8,octubre:9,october:9,noviembre:10,november:10,diciembre:11,december:11};
+function parseCard(text){
+  const lines=text.split('\n').map(s=>s.trim()).filter(Boolean);
+  const nl=lines.map(norm);const all=nl.join(' ');const out={};
+  const ci=nl.findIndex(l=>/cerca de|is near|near/.test(l));
+  if(ci>=0){
+    const parts=[];const rest=lines[ci].replace(/.*?(cerca de|is near|near)\s*/i,'').trim();if(rest)parts.push(rest);
+    for(let i=ci+1;i<lines.length&&!/edad|age|signo|zodiac/.test(nl[i]);i++)parts.push(lines[i]);
+    out.city=parts.join(' ').replace(/\s+,/g,',').replace(/[|_~]/g,'').trim().slice(0,80);
+  }
+  const ai=nl.findIndex(l=>/\bedad\b|\bage\b/.test(l));
+  const zone=(ai>=0?nl.slice(ai,ai+3).join(' '):all).replace(/\b(19|20)\d\d\b/g,' ');
+  const am=zone.match(/\b(1[3-9]|[2-9]\d)\b/);if(am)out.age=am[1];
+  for(const w of all.split(/[ ,]/))if(SIGN_MAP[w]){out.sign=SIGN_MAP[w];break}
+  if(/madrugada|late night/.test(all))out.time='De madrugada';
+  else if(/mediodia|midday|noon/.test(all))out.time='Al mediodía';
+  else if(/tarde|afternoon/.test(all))out.time='A la tarde';
+  else if(/noche|evening|night/.test(all))out.time='En la noche';
+  else if(/manana|morning/.test(all))out.time='En la mañana';
+  const mm=all.match(new RegExp('('+Object.keys(MONTH_MAP).join('|')+')\\s*(?:de|of)?\\s*((?:19|20)\\d\\d)'));
+  if(mm){out.month=MONTHS[MONTH_MAP[mm[1]]];out.year=mm[2]}
+  return out;
+}
+function loadTesseract(){
+  if(window.Tesseract)return Promise.resolve();
+  return new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+}
+$('#photo').addEventListener('change',async()=>{
+  const file=$('#photo').files[0];pendingPhoto=file||null;if(!file)return;
+  const msg=$('#ocrMsg');
+  if(file.size>8*1024*1024){msg.textContent='La imagen pesa más de 8 MB. Usa una captura de pantalla normal.';pendingPhoto=null;return}
+  msg.textContent='Leyendo tu captura… (la primera vez tarda unos segundos)';
+  try{
+    await loadTesseract();
+    const {data}=await Tesseract.recognize(file,'spa+eng',{logger:m=>{if(m.status==='recognizing text')msg.textContent=`Leyendo tu captura… ${Math.round(m.progress*100)} %`}});
+    const r=parseCard(data.text||'');let n=0;
+    for(const k of KEYS)if(r[k]){$('#d_'+k).value=r[k];n++}
+    msg.textContent=n?`Listo: llenamos ${n} de 6 datos. Revisa que estén bien y completa lo que falte.`:'No pudimos leer los datos. Escríbelos a mano abajo.';
+  }catch{msg.textContent='No pudimos leer la captura. Escribe los datos a mano; la foto igual se guardará.'}
+});
 
-      <div class="help-box u-info-box">
-        <strong>🎯 EXACT KITCHEN ADJUSTMENT:</strong> Use the full value shown under <strong>EXACT ADJUSTMENT TO ENTER</strong>. The tool does not round the adjustment. <strong>EXPECTED FINAL</strong> must equal the Physical Qty and show <strong>✓ EXACT</strong> before you enter the adjustment in NetSuite/IMS.
-      </div>
+// ===================== PERFIL =====================
+const err=$('#ferr');
+function openForm(){
+  if(!guard(openForm))return;
+  err.textContent='';$('#ocrMsg').textContent='';pendingPhoto=null;$('#photo').value='';
+  const p=myProfile();
+  $('#name').value=p?.name||'';$('#phone').value=priv.phone||'';$('#note').value=p?.note||'';$('#open').checked=p?p.open:true;
+  for(const k of KEYS){$('#d_'+k).value=p?.dbl[k]||'';$('#m_'+k).value=p?.me[k]||''}
+  $('#ftitle').textContent=p?'Edita tu perfil':'Crea tu perfil';
+  $('#delBtn').hidden=!p;
+  $('#dlg').showModal();
+}
+$('#openBtn').addEventListener('click',openForm);
+$('#cancel').addEventListener('click',()=>$('#dlg').close());
+$('#f').addEventListener('submit',async e=>{
+  e.preventDefault();err.textContent='';
+  const v=id=>$('#'+id).value.trim();
+  const side=p=>Object.fromEntries(KEYS.map(k=>[k,v(p+'_'+k)]));
+  const dbl=side('d'),mine=side('m'),phone=v('phone');
+  if(!v('name')||!phone||KEYS.some(k=>!dbl[k]||!mine[k])){err.textContent='Completa todos los campos marcados con *.';return}
+  const nd=phone.replace(/\D/g,'').length;
+  if(nd<7||nd>15||!/^[+\d\s().-]+$/.test(phone)){err.textContent='Escribe un teléfono válido, con código de país si puedes.';return}
+  if(+mine.age<18){err.textContent='Esta página es solo para mayores de 18.';return}
+  const save=$('#save');save.disabled=true;save.textContent='Guardando…';
+  try{
+    const old=myProfile();
+    let photo_url=old?.photo||'';
+    if(pendingPhoto){
+      const ext=(pendingPhoto.type.split('/')[1]||'png').replace('jpeg','jpg');
+      const path=`${me}/captura-${Date.now()}.${ext}`;
+      const up=await sb.storage.from('capturas').upload(path,pendingPhoto,{contentType:pendingPhoto.type,upsert:true});
+      if(up.error)throw new Error('No se pudo subir la imagen.');
+      photo_url=sb.storage.from('capturas').getPublicUrl(path).data.publicUrl;
+    }
+    if(priv.phone!==phone){
+      const row={...priv,user_id:me,phone};
+      const r=await sb.from('private_info').upsert(row);if(r.error)throw new Error('No se pudo guardar tu teléfono.');priv=row;
+    }
+    const r=await sb.from('profiles').upsert({id:me,name:v('name'),note:v('note'),open:$('#open').checked,me:mine,dbl,photo_url,updated_at:new Date().toISOString()});
+    if(r.error)throw new Error('No se pudo guardar tu perfil.');
+    $('#dlg').close();await loadAll();
+  }catch(x){err.textContent=x.message||'No se pudo guardar. Inténtalo de nuevo.'}
+  finally{save.disabled=false;save.textContent='Guardar'}
+});
+$('#delBtn').addEventListener('click',async()=>{
+  if(!confirm('¿Seguro que quieres borrar tu perfil del tablero?'))return;
+  const r=await sb.from('profiles').delete().eq('id',me);
+  if(r.error){err.textContent='No se pudo borrar.';return}
+  $('#dlg').close();loadAll();
+});
 
-      <div class="kit-upload-box no-print">
-        <strong>Upload Excel / CSV</strong><br><br>
-        <label class="vh" for="kitFile">Upload Excel / CSV file</label><input type="file" id="kitFile" accept=".csv,.xls,.xlsx" onchange="loadKitchenFile(event)">
-        <p class="kit-note">Required columns: <strong>Item</strong>, <strong>Inventory Number</strong> (use the <strong>Lot Number</strong> column — Bin/Bin Number is often the same value as LP, not a real inventory number), <strong>LP Number</strong>, <strong>Expiration Date</strong>, <strong>Qty / On Hand / Sum of On Hand</strong>. Optional: <strong>Description</strong>. Rows labeled Total or Grand Total are not imported.</p>
-        <div id="kitStatus" class="kit-status"></div>
+// ===================== SOLICITUDES, BLOQUEOS, REPORTES =====================
+function openReq(id){
+  if(!guard(()=>openReq(id)))return;
+  if(!myProfile()||!priv.phone){status('Primero crea tu perfil con tu teléfono para poder conectar.');openForm();return}
+  reqTarget=id;$('#rtitle').textContent=`Conectar con ${nameOf(id)}`;$('#rmsg').value='';$('#rerr').textContent='';$('#rdlg').showModal();
+}
+$('#rNo').addEventListener('click',()=>$('#rdlg').close());
+$('#rf').addEventListener('submit',async e=>{
+  e.preventDefault();const b=$('#rYes');b.disabled=true;
+  const r=await sb.from('requests').insert({from_id:me,to_id:reqTarget,msg:$('#rmsg').value.trim().slice(0,200)});
+  b.disabled=false;
+  if(r.error){$('#rerr').textContent='No se pudo enviar. Puede que esta persona ya no reciba solicitudes.';return}
+  $('#rdlg').close();await loadMine();render();
+});
+async function respond(rid,ok){
+  if(!guard(()=>respond(rid,ok)))return;
+  if(ok&&!priv.phone){status('Agrega tu teléfono en tu perfil para poder aceptar.');openForm();return}
+  const r=await sb.from('requests').update({status:ok?'accepted':'declined'}).eq('id',rid);
+  if(r.error){status('No se pudo guardar tu respuesta.');return}
+  await loadMine();render();
+}
+async function block(id){
+  if(!guard(()=>block(id)))return;
+  if(!confirm(`¿Bloquear a ${nameOf(id)}? No verás su perfil, no podrá enviarte solicitudes y dejará de ver tu teléfono.`))return;
+  const r=await sb.from('blocks').insert({blocker:me,blocked:id});
+  if(r.error){status('No se pudo bloquear.');return}
+  await sb.from('requests').delete().or(`and(from_id.eq.${me},to_id.eq.${id}),and(from_id.eq.${id},to_id.eq.${me})`);
+  await loadMine();render();
+}
+async function unblock(id){await sb.from('blocks').delete().eq('blocker',me).eq('blocked',id);await loadMine();render()}
+async function report(id){
+  if(!guard(()=>report(id)))return;
+  const reason=prompt('¿Qué pasó? (opcional)')??null;if(reason===null)return;
+  const r=await sb.from('reports').insert({reporter:me,reported:id,reason:reason.slice(0,300)});
+  status(r.error?'No se pudo enviar el reporte.':'Gracias. El administrador revisará este perfil.');
+}
+async function shareCard(id){
+  const p=profiles.find(x=>x.id===id);if(!p)return;
+  const url=cardUrl(id),text=`Busco a mi doble sonoro: cerca de ${p.dbl.city}, ${p.dbl.age} años, ${p.dbl.sign}. ¿Eres tú?`;
+  try{if(navigator.share){await navigator.share({title:'Mi doble sonoro',text,url});return}}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(url);status('Enlace copiado. ¡Pégalo donde quieras!')}catch{status(url)}
+}
 
-        <div class="row-actions">
-          <button class="btn btn-outline btn-sm" onclick="toggleKitchenPaste()" type="button">Paste CSV Instead</button>
-          <button class="btn btn-blue btn-sm" onclick="loadKitchenSample()" type="button">Load Sample</button>
-        </div>
+// ===================== IMAGEN PARA STORIES =====================
+function wrapText(ctx,t,x,y,maxW,lh){
+  const words=String(t).split(' ');let line='',yy=y;
+  for(const w of words){const test=line?line+' '+w:w;if(ctx.measureText(test).width>maxW&&line){ctx.fillText(line,x,yy);line=w;yy+=lh}else line=test}
+  if(line)ctx.fillText(line,x,yy);return yy+lh;
+}
+async function makeStory(){
+  const p=myProfile();if(!p)return;
+  try{await Promise.all([document.fonts.load('800 80px Unbounded'),document.fonts.load('700 40px "DM Sans"')])}catch{}
+  const c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d');
+  x.fillStyle='#ff3d7f';x.fillRect(0,0,1080,1920);
+  x.fillStyle='#1a0b24';x.beginPath();x.arc(430,330,170,0,7);x.fill();
+  x.fillStyle='#ffd23f';x.beginPath();x.arc(650,330,170,0,7);x.fill();
+  x.fillStyle='#ffd23f';x.beginPath();x.arc(430,330,42,0,7);x.fill();
+  x.fillStyle='#1a0b24';x.beginPath();x.arc(650,330,42,0,7);x.fill();
+  x.fillStyle='#fff';x.textAlign='center';x.font='800 84px Unbounded, sans-serif';
+  let y=wrapText(x,'Busco a mi doble sonoro',540,640,920,96);
+  x.fillStyle='#1a0b24';const top=y+20;x.beginPath();x.roundRect(90,top,900,760,48);x.fill();
+  x.textAlign='left';
+  const rows=[['Está cerca de',p.dbl.city],['Edad',p.dbl.age],['Signo',p.dbl.sign],['Suele escuchar',p.dbl.time],['Se unió a Spotify',`${p.dbl.month} ${p.dbl.year}`]];
+  y=top+100;
+  for(const [k,v] of rows){x.fillStyle='#f5d6e2';x.font='500 36px "DM Sans", sans-serif';x.fillText(k,150,y);x.fillStyle='#ffd23f';x.font='800 50px Unbounded, sans-serif';y=wrapText(x,v,150,y+62,780,58)+26}
+  x.textAlign='center';x.fillStyle='#fff';x.font='700 44px "DM Sans", sans-serif';
+  x.fillText('¿Eres tú? Encuéntrame en',540,top+880);
+  x.font='800 46px Unbounded, sans-serif';x.fillStyle='#ffd23f';x.fillText(location.host||'doble sonoro',540,top+950);
+  storyBlob=await new Promise(r=>c.toBlob(r,'image/png'));
+  $('#simg').src=URL.createObjectURL(storyBlob);$('#sdlg').showModal();
+}
+$('#sNo').addEventListener('click',()=>$('#sdlg').close());
+$('#sDl').addEventListener('click',()=>{if(!storyBlob)return;const a=document.createElement('a');a.href=URL.createObjectURL(storyBlob);a.download='mi-doble-sonoro.png';document.body.appendChild(a);a.click();a.remove()});
+$('#sShare').addEventListener('click',async()=>{
+  if(!storyBlob)return;const file=new File([storyBlob],'mi-doble-sonoro.png',{type:'image/png'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:cardUrl(me)});return}}catch(e){if(e.name==='AbortError')return}
+  $('#sDl').click();
+});
 
-        <div id="kitPasteArea" class="is-hidden u-mt12">
-          <div class="field">
-            <label for="kitPasteBox">Paste CSV / copied Excel table</label>
-            <textarea id="kitPasteBox" placeholder="Paste rows copied from Excel. First row must be headers." class="u-mono-area"></textarea>
-          </div>
-          <button class="btn btn-blue btn-sm" onclick="loadKitchenPastedData()" type="button">Load Pasted Data</button>
-        </div>
-      </div>
+// ===================== EVENTOS =====================
+document.addEventListener('click',async e=>{
+  const c=e.target.closest('[data-copy]');
+  if(c){try{await navigator.clipboard.writeText(c.dataset.copy);c.textContent='¡Copiado!'}catch{c.textContent='Cópialo a mano'}setTimeout(()=>c.textContent='Copiar',1800);return}
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const id=b.closest('[data-id]')?.dataset.id,rid=b.dataset.rid,a=b.dataset.act;
+  if(a==='edit')openForm();
+  else if(a==='conn'){view='conn';render();scrollTo({top:0,behavior:'smooth'})}
+  else if(a==='req')openReq(id);
+  else if(a==='ok'||a==='no')respond(rid,a==='ok');
+  else if(a==='cancelreq'){await sb.from('requests').delete().eq('id',rid);await loadMine();render()}
+  else if(a==='block')block(id);
+  else if(a==='unblock')unblock(id);
+  else if(a==='report')report(id);
+  else if(a==='share')shareCard(id);
+  else if(a==='story')makeStory();
+  else if(a==='remove'&&isAdmin){if(!confirm('¿Borrar este perfil?'))return;b.disabled=true;const r=await sb.from('profiles').delete().eq('id',id);if(r.error){status('No se pudo borrar.');b.disabled=false}else loadAll()}
+});
+$('#q').addEventListener('input',render);$('#fSign').addEventListener('change',render);$('#fAge').addEventListener('change',render);
+$('#fMine').addEventListener('click',()=>{onlyMine=!onlyMine;$('#fMine').setAttribute('aria-pressed',onlyMine);render()});
+$('#tBoard').addEventListener('click',()=>{view='board';render()});
+$('#tConn').addEventListener('click',()=>{view='conn';render()});
+setInterval(()=>{if(me&&!document.hidden&&!document.querySelector('dialog[open]'))loadMine().then(render)},30000);
 
-      <div class="tbl-wrap kit-table">
-        <table id="kitTable" class="is-hidden">
-          <thead>
-            <tr>
-              <th>Item</th><th>Description</th><th>Inventory Number<br>(System Lot)</th><th>System LP</th><th>Expiration Date</th><th>System Qty<br>(Exact)</th><th>Physical Qty</th><th>EXACT ADJUSTMENT<br>TO ENTER</th><th>EXPECTED FINAL</th><th>LP Match?</th><th>Adjust?</th><th>Required Action</th><th>Notes</th>
-            </tr>
-          </thead>
-          <tbody id="kitBody"></tbody>
-        </table>
-      </div>
-      <div id="kitSummary" class="kit-summary is-hidden"></div>
-    </div>
-  </div>
-</div>
-
-
-<!-- ══════════════════════ INGREDIENTS ══════════════════════ -->
-<div id="panel-ingredients" class="panel content"><span id="ing-mid-completion-chip" class="vh" aria-hidden="true"></span><span id="ing-end-completion-chip" class="vh" aria-hidden="true"></span>
-  <div class="card">
-    <div class="card-head">
-      <span class="card-icon">🥜</span>
-      <span class="card-title">Ingredients Adjustment</span>
-      <div class="row-actions u-m0">
-        <button class="btn btn-outline btn-sm" onclick="resetIng()" type="button">↺ Reset</button>
-        <button class="btn btn-gold btn-sm" onclick="saveIng()" type="button">💾 Save</button>
-        <button class="btn btn-green btn-sm" onclick="exportIngWord()" type="button">⬇ Word</button>
-      </div>
-    </div>
-    <div class="card-body">
-      <div class="help-box">
-        <strong>Guided ingredient flow:</strong> For each stage, complete <strong>1) Physical Inventory</strong>, <strong>2) System &amp; SafetyChain</strong>, then review <strong>3) Automatic Result</strong>. Yellow fields are editable; gray and colored fields are calculated. End Shift uses the additional amounts since Mid, while System and Physical remain the actual count for that stage.
-      </div>
-      <div class="g4 u-mb12">
-        <div class="field"><label for="ingDate">Date</label><input type="date" id="ingDate"></div>
-        <div class="field"><label for="ingShift">Shift</label><select id="ingShift"><option>Shift 1</option><option>Shift 2</option><option>Shift 3</option></select></div>
-        <div class="field"><label for="ingEmployee">IMS Employee</label><input type="text" id="ingEmployee" placeholder="Employee name"></div>
-        <div class="field"><label for="ingLine">Line</label><select id="ingLine" onchange="calcIng()"><option>Sollich 1</option><option selected>Sollich 2</option><option>Sollich 3</option></select></div>
-        <div class="field"><label for="ingTemplate">Template</label>
-          <select id="ingTemplate" onchange="ingTemplateChanged()">
-            <option value="single">1 Ingredient</option>
-            <option value="smore">Smore — Graham & Marshmallow</option>
-            <option value="pistachio">Pistachio Big & Small</option>
-            <option value="pecan">Pecan</option>
-          </select>
-        </div>
-        <div class="field" id="ingItemGroup"><label for="ingItemSearch">Ingredient</label><div class="search-combo"><input type="search" id="ingItemSearch" list="ingItemList" autocomplete="off" placeholder="Type ingredient item or name" oninput="searchableSelectInput('ingItemSearch','ingItem')" onchange="searchableSelectCommit('ingItemSearch','ingItem')"><datalist id="ingItemList"></datalist><label class="vh" for="ingItem">Ingredient item or name</label><select id="ingItem" class="search-source-select" onchange="ingIngredientChanged()"></select></div><small class="field-search-note">Search instead of scrolling</small></div>
-        <div class="field"><label for="ingFgItemSearch">Finished Goods Item (FG)</label><div class="search-combo"><input type="search" id="ingFgItemSearch" list="ingFgItemList" autocomplete="off" placeholder="Type FG item or product" oninput="searchableSelectInput('ingFgItemSearch','ingFgItem')" onchange="searchableSelectCommit('ingFgItemSearch','ingFgItem')"><datalist id="ingFgItemList"></datalist><label class="vh" for="ingFgItem">FG item or product</label><select id="ingFgItem" class="search-source-select" onchange="ingAutoConfigure()"></select></div><small class="field-search-note">Matched using the ingredient BOM</small></div>
-        <div id="ingMatchStatus" class="match-status match-review">Select an ingredient and FG to verify the BOM match.</div>
-      </div>
-      <div class="ing-shift-entry-grid">
-        <div class="ing-shift-entry-card">
-          <div class="ing-shift-entry-title"><strong>Mid Shift Completion</strong><span>Enter completed bags / units at Mid Shift. Shared by every ingredient in this report.</span></div>
-          <label class="vh" for="ingMidCompletion">Completed bags / units</label><input type="number" step="any" id="ingMidCompletion" placeholder="Completed bags / units" oninput="calcIng()">
-        </div>
-        <div class="ing-shift-entry-card end">
-          <div class="ing-shift-entry-title"><strong>End Shift Additional Completion</strong><span>Enter only the additional bags / units since Mid. The final report adds Mid + End.</span></div>
-          <label class="vh" for="ingEndCompletion">Additional since Mid</label><input type="number" step="any" id="ingEndCompletion" placeholder="Additional since Mid" oninput="calcIng()">
-        </div>
-      </div>
-      <input type="hidden" id="ingReport" value="Mid + End">
-      <div id="ingSummary" class="u-mt12"></div>
-    </div>
-  </div>
-</div>
-
-<!-- ══════════════════════ POUCHES ══════════════════════ -->
-<div id="panel-pouches" class="panel content">
-  <div class="card">
-    <div class="card-head">
-      <span class="card-icon">📦</span>
-      <span class="card-title">Pouches Daily Adjustments</span>
-      <div class="row-actions u-m0">
-        <button class="btn btn-outline btn-sm" onclick="resetPch()" type="button">↺ Reset</button>
-        <button class="btn btn-gold btn-sm" onclick="savePch()" type="button">💾 Save</button>
-        <button class="btn btn-green btn-sm" onclick="exportPchWord()" type="button">⬇ Word</button>
-      </div>
-    </div>
-
-    <div class="card-body">
-      <div class="help-box">
-        <strong>Excel Logic:</strong> Scrap Reported is shown as negative in the report. Production Adjustment = Physical − (System − Scrap Reported). Total Adjustment = Scrap + Production Adjustment. Grand Total Production Adjustment adds the Mid Shift and End Shift Production Adjustments. If Total Adjustment is positive, it is Adjusted IN / Good.
-      </div>
-
-      <div class="g4 u-mb12">
-        <div class="field"><label for="pchDate">Date</label><input type="date" id="pchDate"></div>
-        <div class="field"><label for="pchShift">Shift</label><select id="pchShift"><option>Shift 1</option><option>Shift 2</option><option selected>Shift 3</option></select></div>
-        <div class="field"><label for="pchEmployee">IMS Employee</label><input type="text" id="pchEmployee" placeholder="Employee name"></div>
-        <div class="field"><label for="pchLine">Line</label><select id="pchLine"><option>Sollich 1</option><option selected>Sollich 2</option><option>Sollich 3</option><option>Pack 1</option><option>Pack 2</option><option>Pack 3</option></select></div>
-        <div class="field"><label for="pchItemSearch">Packaging / Pouch Item</label><div class="search-combo"><input type="search" id="pchItemSearch" list="pchItemList" autocomplete="off" placeholder="Type item or pouch description" oninput="searchableSelectInput('pchItemSearch','pchItem')" onchange="searchableSelectCommit('pchItemSearch','pchItem')"><datalist id="pchItemList"></datalist><label class="vh" for="pchItem">Item or pouch description</label><select id="pchItem" class="search-source-select" onchange="pchUpdateDesc()"></select></div><small class="field-search-note">Search by item, product or size</small></div>
-        <div class="field"><label for="pchFgItemSearch">Matched Finished Goods (FG)</label><div class="search-combo"><input type="search" id="pchFgItemSearch" list="pchFgItemList" autocomplete="off" placeholder="Type FG item or product" oninput="searchableSelectInput('pchFgItemSearch','pchFgItem')" onchange="searchableSelectCommit('pchFgItemSearch','pchFgItem')"><datalist id="pchFgItemList"></datalist><label class="vh" for="pchFgItem">FG item or product</label><select id="pchFgItem" class="search-source-select" onchange="pchValidateFgMatch()"></select></div><small class="field-search-note">Suggested from product description and size</small></div>
-        <div class="field u-span2"><label for="pchDesc">Description</label><input type="text" id="pchDesc" readonly></div>
-        <div class="field"><label for="pchBom">BOM</label><input type="number" id="pchBom" value="1" readonly></div>
-        <div id="pchMatchStatus" class="match-status match-review">Select a packaging item to find its matching FG.</div>
-      </div>
-
-      <div class="section-label">Mid Shift Inputs</div>
-      <div class="pouch-input-grid-desktop">
-        <div class="field"><label for="pchMidCompletion">Completion</label><input type="number" id="pchMidCompletion" oninput="calcPchAll()" placeholder="0"></div>
-        <div class="field"><label for="pchMidSistema">Qty in System</label><input type="number" id="pchMidSistema" oninput="calcPchAll()" placeholder="0"></div>
-        <div class="field"><label for="pchMidFisico">Qty in Physical</label><input type="number" id="pchMidFisico" oninput="calcPchAll()" placeholder="0"></div>
-        <div class="field"><label for="pchMidScrapUsed">Scrap Reported by Production</label><input type="number" id="pchMidScrapUsed" oninput="calcPchAll()" placeholder="0"></div>
-      </div>
-
-      <div class="section-label">End of Shift Inputs</div>
-      <div class="pouch-input-grid-desktop">
-        <div class="field"><label for="pchEndCompletion">End Shift Additional Completion</label><input type="number" id="pchEndCompletion" oninput="calcPchAll()" placeholder="20000"><small class="u-ink3">Final report adds Mid + End</small></div>
-        <div class="field"><label for="pchEndSistema">Qty in System</label><input type="number" id="pchEndSistema" oninput="calcPchAll()" placeholder="3450"></div>
-        <div class="field"><label for="pchEndFisico">Qty in Physical</label><input type="number" id="pchEndFisico" oninput="calcPchAll()" placeholder="2915"></div>
-        <div class="field"><label for="pchEndScrapUsed">Additional Scrap Since Mid Shift</label><input type="number" id="pchEndScrapUsed" oninput="calcPchAll()" placeholder="327"><small class="u-ink3">Final report = Mid Shift + this amount</small></div>
-      </div>
-
-      <div class="pouch-clean-box" id="pouchPrintable">
-        <div class="pouch-clean-title">Pouches Adjustments</div>
-        <div class="xl-report-banner" role="note">END OF SHIFT REPORT</div>
-        <div class="xl-titlebar">Pouch Adjustment Report</div>
-
-        <div class="pouch-clean-header">
-          <div><strong>Report:</strong> <span>Mid + End</span></div>
-          <div><strong>Item:</strong> <span id="pchViewItem">—</span></div>
-          <div><strong>FG:</strong> <span id="pchViewFg">—</span></div>
-          <div><strong>Shift:</strong> <span id="pchViewShift">—</span></div>
-          <div><strong>Line:</strong> <span id="pchViewLine">—</span></div>
-          <div><strong>BOM:</strong> <span id="pchViewBom">1</span> Ea</div>
-          <div class="pouch-clean-desc"><strong>Description:</strong> <span id="pchViewDesc">—</span></div>
-        </div>
-
-        <div class="pouch-clean-grid">
-          <div class="pouch-clean-section">
-            <div class="pouch-clean-section-title">Mid Shift Report</div>
-            <table class="pouch-clean-table">
-              <tr><th>Completion</th><td><label class="vh" for="pchMidViewCompletion">Completion</label><input id="pchMidViewCompletion" readonly></td></tr>
-              <tr><th>Qty in System</th><td><label class="vh" for="pchMidViewSystem">Qty in System</label><input id="pchMidViewSystem" readonly></td></tr>
-              <tr><th>Qty in Physical</th><td><label class="vh" for="pchMidViewPhysical">Qty in Physical</label><input id="pchMidViewPhysical" readonly></td></tr>
-              <tr class="pouch-row-scrap"><th>Scrap Reported <span class="xl-pct-chip good-bg">1%</span></th><td><label class="vh" for="pchMidViewScrap">Scrap Reported</label><input id="pchMidViewScrap" readonly></td></tr>
-              <tr class="pouch-row-pct"><th>Scrap %</th><td><label class="vh" for="pchMidViewScrapPct">Scrap %</label><input id="pchMidViewScrapPct" readonly></td></tr>
-              <tr class="pouch-row-pa"><th>Production Adjustment <span class="xl-pct-chip adjusted-in-bg">5%</span></th><td><label class="vh" for="pchMidViewPA">Production Adjustment</label><input id="pchMidViewPA" readonly></td></tr>
-              <tr class="pouch-row-pct"><th>Production Adjustment %</th><td><label class="vh" for="pchMidViewPAPct">Production Adjustment %</label><input id="pchMidViewPAPct" readonly></td></tr>
-              <tr class="pouch-row-total"><th>Total Adjustment <span class="xl-pct-chip adjusted-in-bg">3%</span></th><td><label class="vh" for="pchMidViewTotalAdj">Total Adjustment</label><input id="pchMidViewTotalAdj" readonly></td></tr>
-              <tr class="pouch-row-pct"><th>Adjustment %</th><td><label class="vh" for="pchMidViewAdjPct">Adjustment %</label><input id="pchMidViewAdjPct" readonly></td></tr>
-            </table>
-          </div>
-
-          <div class="pouch-clean-section">
-            <div class="pouch-clean-section-title">End of Shift Report — Cumulative</div>
-            <table class="pouch-clean-table">
-              <tr><th>Completion</th><td><label class="vh" for="pchEndViewCompletion">Completion</label><input id="pchEndViewCompletion" readonly></td></tr>
-              <tr><th>Qty in System</th><td><label class="vh" for="pchEndViewSystem">Qty in System</label><input id="pchEndViewSystem" readonly></td></tr>
-              <tr><th>Qty in Physical</th><td><label class="vh" for="pchEndViewPhysical">Qty in Physical</label><input id="pchEndViewPhysical" readonly></td></tr>
-              <tr class="pouch-row-scrap"><th>Scrap Reported <span class="xl-pct-chip good-bg">1%</span></th><td><label class="vh" for="pchEndViewScrap">Scrap Reported</label><input id="pchEndViewScrap" readonly></td></tr>
-              <tr class="pouch-row-pct"><th>Scrap %</th><td><label class="vh" for="pchEndViewScrapPct">Scrap %</label><input id="pchEndViewScrapPct" readonly></td></tr>
-              <tr class="pouch-row-pa"><th>Production Adjustment <span class="xl-pct-chip adjusted-in-bg">5%</span></th><td><label class="vh" for="pchEndViewPA">Production Adjustment</label><input id="pchEndViewPA" readonly></td></tr>
-              <tr class="pouch-row-pct"><th>Production Adjustment %</th><td><label class="vh" for="pchEndViewPAPct">Production Adjustment %</label><input id="pchEndViewPAPct" readonly></td></tr>
-              <tr class="pouch-row-total"><th>Total Adjustment <span class="xl-pct-chip adjusted-in-bg">3%</span></th><td><label class="vh" for="pchEndViewTotalAdj">Total Adjustment</label><input id="pchEndViewTotalAdj" readonly></td></tr>
-              <tr class="pouch-row-pct"><th>Adjustment %</th><td><label class="vh" for="pchEndViewAdjPct">Adjustment %</label><input id="pchEndViewAdjPct" readonly></td></tr>
-            </table>
-          </div>
-
-          <div class="pouch-clean-comments">
-            <div class="pouch-clean-comments-title">Comments</div>
-            <div class="pouch-legend-row"><div class="pouch-legend-label good-bg">Acceptable</div><div class="pouch-legend-text">&lt;=5%</div></div>
-            <div class="pouch-legend-row"><div class="pouch-legend-label att-bg">Attention</div><div class="pouch-legend-text">&gt;5% and &lt;=8%</div></div>
-            <div class="pouch-legend-row"><div class="pouch-legend-label crit-bg">Critical</div><div class="pouch-legend-text">&gt;8%</div></div>
-            <div class="pouch-legend-row"><div class="pouch-legend-label adjusted-in-bg">Adjusted IN</div><div class="pouch-legend-text">Positive Adjustment</div></div>
-          </div>
-        </div>
-
-        <div class="pouch-clean-grand">
-          <div class="pouch-clean-grand-title">Grand Totals — Net Adjustments</div>
-          <div class="pouch-clean-grand-grid">
-            <div class="pouch-clean-grand-cell"><strong>Total Scrap</strong><span id="pchGrandScrapImpact">0</span></div>
-            <div class="pouch-clean-grand-cell"><strong>Total Production Adjustment<br><small>Mid + End</small></strong><span id="pchGrandPAImpact">0</span></div>
-            <div class="pouch-clean-grand-cell"><strong>Grand Total Adjustment</strong><span id="pchGrandTotalImpact">0</span></div>
-            <div class="pouch-clean-grand-cell"><strong>Grand Adjustment %</strong><span id="pchGrandAdjPct">0%</span></div>
-          </div>
-          <div id="pchGrandStatusNote" class="pouch-clean-note good-bg">Grand Status: Acceptable</div>
-        </div>
-      </div>
-
-      <div class="pouch-passoff-grid">
-        <div class="field"><label for="pchMidReportPreview">Mid Shift Pass Off Line</label><textarea id="pchMidReportPreview" readonly></textarea></div>
-        <div class="field"><label for="pchEndReportPreview">End Shift Pass Off Line</label><textarea id="pchEndReportPreview" readonly></textarea></div>
-      </div>
-      <div class="pouch-passoff-grid">
-        <div class="field"><label for="pchMidComments">Mid Shift Comments</label><textarea id="pchMidComments" placeholder="Mid shift notes..."></textarea></div>
-        <div class="field"><label for="pchEndComments">End Shift Comments</label><textarea id="pchEndComments" placeholder="End of shift notes..."></textarea></div>
-      </div>
-    </div>
-  </div>
-</div>
-
-
-<!-- ══════════════════════ SCHEDULE ══════════════════════ -->
-<div id="panel-schedule" class="panel content">
-  <div class="card">
-    <div class="card-head">
-      <span class="card-icon">🗓</span><span class="card-title">IMS Weekly Assignment Schedule</span>
-      <div class="card-actions"><button class="btn btn-green btn-sm" onclick="exportScheduleWord()" type="button">⬇ Word</button></div>
-    </div>
-    <div class="card-body">
-      <div class="help-box"><strong>Purpose:</strong> Shows the assigned area for each IMS employee. Select the week to move through the four-week rotation used by the department.</div>
-      <div class="g3">
-        <div class="field"><label for="schedWeek">Week</label><select id="schedWeek" onchange="renderSchedule()"></select></div>
-        <div class="field"><label for="schedSearch">Search Employee</label><input id="schedSearch" placeholder="Name" oninput="renderSchedule()"></div>
-        <div class="field"><label>Available Areas</label><input value="Twist Wrap · Sollich 1 · Sollich 2 · Sollich 3" readonly aria-label="Form field"></div>
-      </div>
-      <div class="tbl-wrap u-mt14">
-        <table><thead><tr><th>Assigned To</th><th>Monday–Saturday Assignment</th><th>Operational Responsibility</th></tr></thead><tbody id="scheduleBody"></tbody></table>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- ══════════════════════ PALLET CONTROL ══════════════════════ -->
-<div id="panel-pallets" class="panel content">
-  <div class="card">
-    <div class="card-head">
-      <span class="card-icon">✅</span><span class="card-title">IMS Shift Task Checklist</span>
-      <div class="card-actions">
-        <button class="btn btn-outline btn-sm" onclick="resetPalletChecklist()" type="button">↺ Reset</button>
-        <button class="btn btn-green btn-sm" onclick="exportChecklistWord()" type="button">⬇ Word</button>
-        <button class="btn btn-gold btn-sm" onclick="savePalletChecklist()" type="button">💾 Save</button>
-      </div>
-    </div>
-    <div class="card-body">
-      <div class="help-box"><strong>Simple checklist:</strong> Select what you were assigned to do during the shift. The corresponding tasks will appear automatically.</div>
-      <div class="g4">
-        <div class="field"><label for="palDate">Date</label><input type="date" id="palDate"></div>
-        <div class="field"><label for="palShift">Shift</label><select id="palShift" onchange="renderPalletChecklist()"><option>Shift 1</option><option>Shift 2</option><option>Shift 3</option></select></div>
-        <div class="field"><label for="palArea">Assigned Work</label><select id="palArea" onchange="renderPalletChecklist()"><option>Sollich 2</option><option>Sollich 3</option><option>Sollich 1</option><option>Twist Wrap</option><option>Kitchen 4</option><option>Rework</option></select></div>
-        <div class="field"><label for="palEmployee">IMS Employee</label><input id="palEmployee" placeholder="Name" oninput="updatePalletProgress()"></div>
-      </div>
-      <div class="g4">
-        <div class="field"><label for="palLineRunning">Line Status</label><select id="palLineRunning" onchange="renderPalletChecklist()"><option value="yes">Running</option><option value="no">Not Running / Cleaning</option></select></div>
-        <div class="field"><label for="palPackaging">Packaging Used</label><select id="palPackaging" onchange="renderPalletChecklist()"><option value="pouches">Pouches</option><option value="jars">Jars</option><option value="boxes">Boxes / Other</option><option value="none">None</option></select></div>
-        <div class="field"><label for="palSpecial">Special Ingredients?</label><select id="palSpecial" onchange="renderPalletChecklist()"><option value="yes">Yes</option><option value="no">No</option></select></div>
-        <div class="field"><label for="palNewProduct">New Product Starts?</label><select id="palNewProduct" onchange="renderPalletChecklist()"><option value="no">No</option><option value="yes">Yes</option></select></div>
-      </div>
-      <div class="shift-progress" aria-live="polite">
-        <div><strong id="palProgressText">0 of 0 tasks completed</strong><span id="palNextTask">Start with the first task.</span></div>
-        <div class="shift-progress-track"><div id="palProgressBar" class="shift-progress-bar"></div></div>
-      </div>
-      <div class="section-label">Tasks for This Assignment</div>
-      <div class="tbl-wrap shift-checklist-wrap"><table class="shift-checklist"><thead><tr><th class="u-w70">Done</th><th class="u-w190">Task Title</th><th>Task Description</th></tr></thead><tbody id="palletChecklistBody"></tbody></table></div>
-      <div class="field u-mt14"><label for="palNotes">Optional Shift Notes</label><textarea id="palNotes" placeholder="Only write something here if the next shift needs to know it."></textarea></div>
-    </div>
-  </div>
-</div>
-
-<!-- ══════════════════════ CYCLE COUNT ══════════════════════ -->
-<div id="panel-cyclecount" class="panel content">
-  <div class="card">
-    <div class="card-head">
-      <span class="card-icon">🔎</span><span class="card-title">Physical Cycle Count</span>
-      <div class="card-actions">
-        <button class="btn btn-outline btn-sm" onclick="ccReset()" type="button">↺ Reset</button>
-        <button class="btn btn-green btn-sm" onclick="ccExportWord()" type="button">⬇ Word</button>
-        <button class="btn btn-gold btn-sm" onclick="ccSave()" type="button">💾 Save</button>
-      </div>
-    </div>
-    <div class="card-body">
-      <div class="help-box"><strong>How it works:</strong> Upload the NetSuite Inventory Balance file. Walk the area with your phone and record whether each LP was found correctly, not found, found in another location, found with a different quantity, or both location and quantity are different.</div>
-      <div class="g5">
-        <div class="field"><label for="ccDate">Date</label><input type="date" id="ccDate"></div>
-        <div class="field"><label for="ccShift">Shift</label><select id="ccShift"><option>Shift 1</option><option>Shift 2</option><option>Shift 3</option></select></div>
-        <div class="field"><label for="ccEmployee">IMS Employee</label><input type="text" id="ccEmployee" placeholder="Employee name"></div>
-        <div class="field"><label for="ccArea">Building / Area</label><input type="text" id="ccArea" placeholder="e.g. L1 · LESL3"></div>
-        <div class="field"><label for="ccName">Count Name / Reference</label><input type="text" id="ccName" placeholder="e.g. Chocolate LESL3"></div>
-      </div>
-      <div class="cc-upload u-dropzone">
-        <div class="u-b-mb6">Upload NetSuite Inventory Balance</div>
-        <div class="u-note-mb10">Accepted: .xls, .xlsx or .csv</div>
-        <label class="vh" for="ccFile">Upload NetSuite Inventory Balance file</label><input type="file" id="ccFile" accept=".xls,.xlsx,.csv" onchange="ccLoadFile(event)">
-        <div id="ccLoadStatus" class="u-note-mt8">No file loaded.</div>
-      </div>
-      <div class="cc-summary">
-        <div class="cc-stat"><strong id="ccTotal">0</strong><span>Total LPs</span></div>
-        <div class="cc-stat good"><strong id="ccFound">0</strong><span>Found Correct</span></div>
-        <div class="cc-stat bad"><strong id="ccMissing">0</strong><span>Not Found</span></div>
-        <div class="cc-stat move"><strong id="ccMoved">0</strong><span>Wrong Location</span></div>
-        <div class="cc-stat qty"><strong id="ccQtyDiff">0</strong><span>Qty Difference</span></div>
-      </div>
-      <div class="cc-progress"><i id="ccProgressBar"></i></div>
-      <div id="ccProgressText" class="u-note-right">0 of 0 reviewed</div>
-      <div class="g4 cc-filters u-mt14">
-        <div class="field"><label for="ccSearch">Search</label><input id="ccSearch" placeholder="LP, item, lot or location" oninput="ccRender()"></div>
-        <div class="field"><label for="ccFilter">Review Status</label><select id="ccFilter" onchange="ccRender()"><option value="">All</option><option value="pending">Pending</option><option value="found">Found Correct</option><option value="not_found">Not Found</option><option value="moved">Different Location</option><option value="qty_diff">Different Quantity</option><option value="moved_qty">Location + Quantity Different</option></select></div>
-        <div class="field"><label>Quick Action</label><button class="btn btn-outline btn-full" onclick="ccMarkVisibleFound()" type="button">✓ Mark visible pending as found</button></div>
-        <div class="field"><label>Pending Only</label><button class="btn btn-outline btn-full" onclick="document.getElementById('ccFilter').value='pending';ccRender()" type="button">Show what is left</button></div>
-      </div>
-      <div class="tbl-wrap">
-        <table class="cc-table">
-          <thead><tr><th>LP</th><th>Item / Description</th><th>Lot</th><th>System Location</th><th>System Qty</th><th>Result</th><th>Actual Location</th><th>Actual Qty</th><th>Difference</th><th>Notes</th></tr></thead>
-          <tbody id="ccBody"><tr><td colspan="10" class="u-center-block">Upload a NetSuite file to begin.</td></tr></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-  <div class="card">
-    <div class="card-head">
-      <span class="card-icon">📚</span><span class="card-title">Saved Cycle Counts — Cumulative History</span>
-      <div class="card-actions">
-        <button class="btn btn-green btn-sm" onclick="ccExportCumulativeWord()" type="button">⬇ Cumulative Word</button>
-      </div>
-    </div>
-    <div class="card-body">
-      <div class="cc-summary">
-        <div class="cc-stat"><strong id="ccHistCounts">0</strong><span>Saved Counts</span></div>
-        <div class="cc-stat"><strong id="ccHistRows">0</strong><span>Total LP Reviews</span></div>
-        <div class="cc-stat good"><strong id="ccHistFound">0</strong><span>Found Correct</span></div>
-        <div class="cc-stat bad"><strong id="ccHistExceptions">0</strong><span>Total Exceptions</span></div>
-        <div class="cc-stat qty"><strong id="ccHistNet">0</strong><span>Net Qty Difference</span></div>
-      </div>
-      <div class="tbl-wrap"><table><thead><tr><th>Date / Count</th><th>Employee</th><th>Shift / Area</th><th>LPs</th><th>Reviewed</th><th>Found</th><th>Exceptions</th><th>Action</th></tr></thead><tbody id="ccHistoryBody"><tr><td colspan="8" class="u-center-block">No saved Cycle Counts yet.</td></tr></tbody></table></div>
-      <div class="help-box u-mt12"><strong>Cumulative:</strong> Every time you press Save, that Cycle Count is added to this history. Loading or starting another count does not erase previously saved counts.</div>
-    </div>
-  </div>
-</div>
-
-<!-- ══════════════════════ HERSHEY LOT CODE ══════════════════════ -->
-<div id="panel-hershey" class="panel content">
-  <div class="card">
-    <div class="card-head">
-      <span class="card-icon">🏷</span><span class="card-title">Hershey Finished Stock Lot Code Generator</span>
-      <div class="card-actions"><button class="btn btn-outline btn-sm" onclick="hersheyReset()" type="button">↺ Reset</button></div>
-    </div>
-    <div class="card-body">
-      <div class="help-box"><strong>2026 verified logic:</strong> The three-character manufacturing and packaging date codes are generated from the Hershey 2026 coding tables supplied to IMS. Plant designator is UC. Expiration is the 30th day of the month reached 11 months after manufacturing; February uses its last valid day. Dates outside 2026 are blocked until the corresponding official table is available.</div>
-      <div class="g4">
-        <div class="field"><label for="herMfgDate">Manufacturing Date</label><input type="date" id="herMfgDate" onchange="hersheyGenerate()"></div>
-        <div class="field"><label for="herPackDate">Packaging Date</label><input type="date" id="herPackDate" onchange="hersheyGenerate()"></div>
-        <div class="field"><label for="herPlant">Plant</label><input id="herPlant" value="UC" readonly></div>
-        <div class="field"><label for="herMatrix">Equipment / Matrix Designator</label><select id="herMatrix" onchange="hersheyGenerate()"><option value="B">B — Label example</option><option value="M6">Matrix 6 — M6</option><option value="M7">Matrix 7 — M7</option><option value="M8">Matrix 8 — M8</option></select></div>
-        <div class="field"><label for="herShift">Shift</label><select id="herShift" onchange="hersheyGenerate()"><option value="1">Shift 1</option><option value="2">Shift 2</option><option value="3">Shift 3</option></select></div>
-        <div class="field"><label for="herTime">Packaging Time — 24 hour</label><input type="time" id="herTime" onchange="hersheyGenerate()"></div>
-        <div class="field"><label for="herItem">Item / Product (optional)</label><input type="text" id="herItem" placeholder="Finished Goods Item"></div>
-        <div class="field"><label for="herEmployee">Generated By</label><input type="text" id="herEmployee" placeholder="IMS employee"></div>
-      </div>
-      <div id="herWarning" class="help-box is-hidden u-warn-inline"></div>
-      <div class="u-cardbox">
-        <div class="u-hero-band">Printer-Ready Codes</div>
-        <div class="u-p20-center-bb">
-          <div class="u-mini-label">Lot Code</div>
-          <div id="herLotCode" class="mono u-hero-num">—</div>
-          <div id="herSegments" class="u-note">Select the required values.</div>
-          <button class="btn btn-green btn-sm u-mt12" onclick="hersheyCopy('herLotCode')" type="button">Copy Lot Code</button>
-        </div>
-        <div class="u-p20-center">
-          <div class="u-mini-label">Expiration / Best If Used By</div>
-          <div id="herBbd" class="mono u-hero-num2">—</div>
-          <button class="btn btn-green btn-sm" onclick="hersheyCopy('herBbd')" type="button">Copy Expiration</button>
-        </div>
-      </div>
-      <div class="help-box u-mt14"><strong>Code order:</strong> Manufacturing Date Code + UC + Equipment/Matrix Designator (B, M6, M7 or M8) + Shift (1/2/3) + Packaging Date Code + 24-hour time. Example from the supplied label: 64P + UC + B + 3 + 64P + 23:00. The manufacturing date code must match the pieces inside the pouch.</div>
-    </div>
-  </div>
-</div>
-
-<!-- ══════════════════════ PASS OFF ══════════════════════ -->
-<div id="panel-passoff" class="panel content">
-  <div class="u-grid-400-1fr">
-    <!-- LEFT -->
-    <div>
-      <div class="card">
-        <div class="card-head"><span class="card-icon">🧾</span><span class="card-title">Pass Off Builder</span></div>
-        <div class="card-body">
-          <div class="g2">
-            <div class="field"><label for="poOp">Operator</label><input type="text" id="poOp" placeholder="Name"></div>
-            <div class="field"><label for="poDate">Date</label><input type="date" id="poDate"></div>
-            <div class="field"><label for="poShift">Shift</label><select id="poShift"><option>Shift 1</option><option>Shift 2</option><option>Shift 3</option></select></div>
-            <div class="field"><label for="poBuilding">Building</label><select id="poBuilding"><option>L1</option><option>L2</option><option>L3</option></select></div>
-            <div class="field"><label for="poArea">Area/Line</label><select id="poArea"><option>Sollich 1</option><option>Sollich 2</option><option>Sollich 3</option><option>Kitchen 1</option><option>Kitchen 2</option><option>Kitchen 3</option><option>Pack 1</option><option>Pack 2</option></select></div>
-            <div class="field"><label for="poProduct">Product/Item</label><input type="text" id="poProduct" list="prodList" placeholder="Item #"></div>
-          </div>
-          <div class="section-label">Production Summary</div>
-          <div class="g2">
-            <div class="field"><label for="poItem1">Item 1</label><input type="text" id="poItem1" list="prodList"></div>
-            <div class="field"><label for="poQty1">Qty Made 1</label><input type="text" id="poQty1" placeholder="e.g. 150 cases"></div>
-            <div class="field"><label for="poItem2">Item 2 (optional)</label><input type="text" id="poItem2" list="prodList"></div>
-            <div class="field"><label for="poQty2">Qty Made 2</label><input type="text" id="poQty2"></div>
-          </div>
-          <div class="field"><label for="poNotes">Production Notes</label><textarea id="poNotes" placeholder="Items produced, incidents..."></textarea></div>
-        </div>
-      </div>
-      <div class="card">
-        <div class="card-head"><span class="card-icon">📋</span><span class="card-title">Add Entry</span></div>
-        <div class="card-body">
-          <div class="field">
-            <label for="poPaste">Paste IMS Text</label>
-            <textarea id="poPaste" placeholder="Paste text from IMS / NetSuite..." oninput="poLivePreview()"></textarea>
-          </div>
-          <div id="poPreview" class="is-hidden u-blue-panel"></div>
-          <div class="g2">
-            <div class="field"><label for="poType">Type</label>
-              <select id="poType" onchange="poUpdateFields()">
-                <option value="adj">🔧 Adjustment</option>
-                <option value="scrap">♻️ Scrap</option>
-                <option value="mov">🔄 Movement</option>
-                <option value="cycle">📦 Cycle Count</option>
-                <option value="activity">✅ Completed Task</option>
-              </select>
-            </div>
-            <div class="field"><label for="poReason">Reason</label>
-              <select id="poReason" onchange="poReasonChanged()">
-                <option>Initial Inventory Mid Shift Real Qty in Physical</option>
-                <option>Initial Inventory Chocolate Mid Shift Real Qty in Physical</option>
-                <option>End Inventory Kitchen Real Qty in Physical</option>
-                <option>End Shift Scrap Pouches Real Qty in Physical</option>
-                <option>Mid Shift Scrap Real Qty in Physical</option>
-                <option>Full Shift Scrap SafetyChain Real Qty in Physical</option>
-                <option value="custom">Custom — Write your own reason</option>
-              </select>
-              <label class="vh" for="poCustomReason">Write the reason exactly as it should appear</label><input class="custom-reason is-hidden" type="text" id="poCustomReason" placeholder="Write the reason exactly as it should appear">
-            </div>
-          </div>
-          <div id="poExtraFields"></div>
-          <button class="btn btn-gold btn-full" onclick="poAddEntry()" type="button">+ Add Entry</button>
-        </div>
-      </div>
-    </div>
-    <!-- RIGHT: Tables -->
-    <div class="card">
-      <div class="card-head">
-        <span class="card-icon">📊</span>
-        <span class="card-title">Pass Off Tables</span>
-        <div class="row-actions u-m0">
-          <button class="btn btn-outline btn-sm" onclick="resetPo()" type="button">↺ Reset</button>
-          <button class="btn btn-gold btn-sm" onclick="savePo()" type="button">💾 Save</button>
-          <button class="btn btn-green btn-sm" onclick="exportPoWord()" type="button">⬇ Word</button>
-        </div>
-      </div>
-      <div class="inner-tabs u-px20">
-        <button class="inner-tab active" onclick="poTab('adj',this)" type="button">🔧 Adjustments <span class="nav-badge" id="po-cnt-adj">0</span></button>
-        <button class="inner-tab" onclick="poTab('scrap',this)" type="button">♻️ Scrap <span class="nav-badge" id="po-cnt-scrap">0</span></button>
-        <button class="inner-tab" onclick="poTab('mov',this)" type="button">🔄 Movements <span class="nav-badge" id="po-cnt-mov">0</span></button>
-        <button class="inner-tab" onclick="poTab('cycle',this)" type="button">📦 Cycle Count <span class="nav-badge" id="po-cnt-cycle">0</span></button>
-        <button class="inner-tab" onclick="poTab('activity',this)" type="button">✅ Completed Tasks <span class="nav-badge" id="po-cnt-activity">0</span></button>
-      </div>
-      <div class="u-px20-pb">
-        <div class="inner-panel active" id="po-panel-adj">
-          <div class="tbl-wrap"><table><thead><tr><th>Item</th><th>Qty</th><th>LPN</th><th>Reason</th><th></th></tr></thead><tbody id="po-body-adj"></tbody></table></div>
-        </div>
-        <div class="inner-panel" id="po-panel-scrap">
-          <div class="tbl-wrap"><table><thead><tr><th>Item</th><th>Qty</th><th>LPN</th><th>Reason</th><th></th></tr></thead><tbody id="po-body-scrap"></tbody></table></div>
-        </div>
-        <div class="inner-panel" id="po-panel-mov">
-          <div class="tbl-wrap"><table><thead><tr><th>Item</th><th>LPN</th><th>From</th><th>To</th><th>Reason</th><th></th></tr></thead><tbody id="po-body-mov"></tbody></table></div>
-        </div>
-        <div class="inner-panel" id="po-panel-cycle">
-          <div class="tbl-wrap"><table><thead><tr><th>Item</th><th>Found?</th><th>LPN</th><th>Detail</th><th></th></tr></thead><tbody id="po-body-cycle"></tbody></table></div>
-        </div>
-        <div class="inner-panel" id="po-panel-activity">
-          <div class="tbl-wrap"><table><thead><tr><th>Task</th><th>Area / Stage</th><th>Employee</th><th>Detail</th><th></th></tr></thead><tbody id="po-body-activity"></tbody></table></div>
-        </div>
-        <div class="field u-mt12"><label for="poObs">General Observations</label><textarea id="poObs" placeholder="General shift observations..."></textarea></div>
-      </div>
-    </div>
-  </div>
-</div>
-<datalist id="prodList"></datalist>
-
-<div id="toast"></div>
-
-
-
-
-
-
-
-
-
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/app.js" defer></script>
-<script src="js/ui.js" defer></script>
+render();
+if(sb){sb.auth.getSession().then(({data})=>{if(!data.session)loadAll()})}else{ready=true;render()}
+}
+</script>
 </body>
 </html>
